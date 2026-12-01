@@ -1,46 +1,64 @@
-
-
-
+import { LucideIcon } from "lucide-react";
 
 type DashcardProps = {
   title: string;
   count: number;
   description: string;
-  variant?: "default" | "orange" | "vert"
+  variant?: "default" | "orange" | "vert";
+  icon?: LucideIcon; // optionnel : les usages existants marchent toujours
 };
 
-export default function Dashcard({ title, count, description, variant = "default" }: DashcardProps) {
+const ACCENT = {
+  default: {
+    chip: "bg-[#f1ede4] text-[#7a7264]",
+    bar: "bg-[#d9d0c0]",
+    count: "text-[#26211b]",
+  },
+  orange: {
+    chip: "bg-[#d97706]/10 text-[#b45309]",
+    bar: "bg-[#d97706]",
+    count: "text-[#b45309]",
+  },
+  vert: {
+    chip: "bg-[#277861]/10 text-[#277861]",
+    bar: "bg-[#277861]",
+    count: "text-[#1f624f]",
+  },
+} as const;
 
-  const stylesByVariant = {
-    default: {
-      title: "text-gray-700 dark:text-zinc-400",
-      count: "",
-      desc: " text-zinc-500 dark:text-zinc-500",
-    },
-    orange: {
-      title: "text-amber-700 dark:text-amber-300",
-      count: " text-amber-700 dark:text-amber-300",
-      desc: "text-amber-800/60 dark:text-amber-200/60",
-    },
-    vert: {
-      title: "text-emerald-700 dark:text-emerald-300",
-      count: "text-emerald-700 dark:text-emerald-300",
-      desc: "text-emerald-800/60 dark:text-emerald-200/60",
-    },
-  };
+export default function Dashcard({
+  title,
+  count,
+  description,
+  variant = "default",
+  icon: Icon,
+}: DashcardProps) {
+  const accent = ACCENT[variant] ?? ACCENT.default;
 
-  const style = stylesByVariant[variant] || stylesByVariant.default;
-
-  
   return (
-    <div>
-      <div className={`box-shadow dark:bg-white/[0.045] hover:scale-105 transition-all duration-300`}>
-        <p className={`text-xs font-medium uppercase tracking-[0.16em] ${style.title} `}>
+    <div className="dash-card dash-card-hover relative overflow-hidden p-5 sm:p-6">
+      {/* Fine barre d'accent à gauche */}
+      <span
+        className={`absolute inset-y-0 left-0 w-1 ${accent.bar} opacity-70`}
+        aria-hidden="true"
+      />
+
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a8175]">
           {title}
         </p>
-        <p className={`mt-3 text-3xl font-bold tracking-tightz ${style.count}`}>{count}</p>
-        <p className={`mt-1 text-xs ${style.desc}`}>{description}</p>
+        {Icon && (
+          <span className={`flex size-9 items-center justify-center rounded-xl ${accent.chip}`}>
+            <Icon size={17} strokeWidth={2} />
+          </span>
+        )}
       </div>
+
+      <p className={`mt-4 text-4xl font-bold tracking-tight tabular-nums ${accent.count}`}>
+        {count}
+      </p>
+
+      <p className="mt-1.5 text-xs leading-relaxed text-[#8a8175]">{description}</p>
     </div>
   );
 }

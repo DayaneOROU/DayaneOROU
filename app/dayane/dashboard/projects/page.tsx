@@ -116,7 +116,7 @@ export default function ProjectsPage() {
   // Premier chargement
   if (loading) {
     return (
-      <div className="pt-30 lg:px-40 md:px-10 px-5 p-8 text-sm text-zinc-500">
+      <div className="admin-padding pt-30 p-8 text-sm text-[#8a8175]">
         Chargement des projets…
       </div>
     );
@@ -128,15 +128,16 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="admin-padding min-h-screen pb-16 text-zinc-900 dark:bg-[#101112] dark:text-white">
+    <div className="admin-padding min-h-screen pb-16">
       <div className="mx-auto w-full max-w-7xl">
         {/* ── En-tête ── */}
         <div className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-inter text-4xl font-bold tracking-[-0.05em] sm:text-5xl lg:text-7xl">
+            <p className="dash-eyebrow mb-2">Réalisations</p>
+            <h1 className="dash-h1 text-4xl sm:text-5xl lg:text-6xl">
               Projets
             </h1>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <p className="dash-sub mt-2 max-w-md">
               Gérez les projets qui composent votre portfolio.
             </p>
           </div>
@@ -150,7 +151,7 @@ export default function ProjectsPage() {
         </div>
 
         {/* ── Stats rapides ── */}
-        <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5 lg:mb-10 lg:gap-10">
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3 lg:mb-10">
           <Dashcard
             title="Total"
             count={counts.all}
@@ -183,7 +184,7 @@ export default function ProjectsPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un projet..."
-              className="min-h-11 w-full rounded-xl border border-zinc-200 bg-white/80 pl-10 pr-4 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-[#277861] focus:ring-2 focus:ring-[#277861]/15 dark:border-white/[0.1] dark:bg-white/[0.045] dark:text-white dark:placeholder:text-zinc-500"
+              className="dash-input pl-10"
             />
           </div>
 
@@ -193,7 +194,7 @@ export default function ProjectsPage() {
               onClick={() => setMenuOpen((o) => !o)}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white/80 px-4 text-sm font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#277861]/40 sm:w-auto dark:border-white/[0.1] dark:bg-white/[0.045] dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+              className="dash-btn-ghost w-full sm:w-auto"
             >
               <ListFilter size={16} />
               Trier
@@ -207,7 +208,7 @@ export default function ProjectsPage() {
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 z-20 mt-2 w-full min-w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white p-1 shadow-xl dark:border-white/[0.1] dark:bg-[#191a1c] sm:w-56"
+                className="absolute right-0 z-20 mt-2 w-full min-w-48 overflow-hidden rounded-xl border border-[#e5ddce] bg-[#fffdf9] p-1 shadow-xl shadow-[#8a7a63]/10 sm:w-56"
               >
                 {(Object.keys(FILTER_LABELS) as Filter[]).map((key) => (
                   <button
@@ -218,7 +219,7 @@ export default function ProjectsPage() {
                       setFilter(key);
                       setMenuOpen(false);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/[0.08]"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[#3d372e] transition hover:bg-[#f1ece2]"
                   >
                     <span className="flex items-center gap-2">
                       {filter === key ? (
@@ -241,7 +242,7 @@ export default function ProjectsPage() {
 
         {/* Compteur de résultats, visible seulement quand on filtre */}
         {isFiltering && (
-          <p className="mb-4 text-sm text-zinc-500">
+          <p className="mb-4 text-sm text-[#8a8175]">
             {filtered.length} résultat{filtered.length > 1 ? "s" : ""}
             {query.trim() && <> pour « {query.trim()} »</>}
           </p>
@@ -249,16 +250,16 @@ export default function ProjectsPage() {
 
         {/* ── Grille projets ── */}
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white/50 px-5 py-20 text-center dark:border-white/[0.12] dark:bg-white/[0.025] sm:py-24">
-            <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#277861]/10 text-[#277861] dark:bg-emerald-400/10 dark:text-emerald-300">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#ddd4c4] bg-[#fffdf9]/60 px-5 py-20 text-center sm:py-24">
+            <div className="dash-icon-chip mb-5 size-14">
               <Folder size={26} />
             </div>
-            <p className="mb-1 font-semibold">
+            <p className="mb-1 font-semibold text-[#26211b]">
               {isFiltering
                 ? "Aucun projet ne correspond"
                 : "Aucun projet pour l'instant"}
             </p>
-            <p className="max-w-xs text-sm leading-relaxed text-zinc-500">
+            <p className="max-w-xs text-sm leading-relaxed text-[#8a8175]">
               {isFiltering
                 ? "Modifiez votre recherche ou changez de filtre."
                 : "Utilisez le bouton « Ajouter un projet » en haut de la page."}
@@ -269,10 +270,10 @@ export default function ProjectsPage() {
             {filtered.map((project) => (
               <div
                 key={project.id}
-                className="group overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#277861]/35 hover:shadow-xl hover:shadow-zinc-900/5 dark:border-white/[0.08] dark:bg-[#191a1c] dark:hover:border-emerald-400/25 dark:hover:shadow-black/20"
+                className="dash-card dash-card-hover group overflow-hidden"
               >
                 {/* Image du projet, avec repli si absente */}
-                <div className="relative h-40 overflow-hidden bg-zinc-100 dark:bg-zinc-800 sm:h-44">
+                <div className="relative h-40 overflow-hidden bg-[#efe9de] sm:h-44">
                   {project.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -281,20 +282,20 @@ export default function ProjectsPage() {
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-800 dark:to-zinc-900">
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#f1ece2] to-[#e5ddce]">
                       <Folder
                         size={30}
-                        className="text-zinc-300 dark:text-zinc-700"
+                        className="text-[#cfc4ae]"
                       />
                     </div>
                   )}
 
                   {/* Badge déduit du booléen published */}
                   <span
-                    className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md ${
+                    className={`dash-badge absolute right-3 top-3 backdrop-blur-md ${
                       project.published
-                        ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                        : "border border-white/10 bg-white/[0.06] text-zinc-400"
+                        ? "dash-badge-green"
+                        : "dash-badge-neutral"
                     }`}
                   >
                     {project.published ? "Publié" : "Brouillon"}
@@ -302,19 +303,19 @@ export default function ProjectsPage() {
                 </div>
 
                 {/* Contenu de la carte */}
-                <div className="p-4 sm:p-5">
+                <div className="p-5">
                   {project.category?.name && (
-                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#277861] dark:text-emerald-400">
+                    <p className="dash-eyebrow mb-1.5 !text-[10px]">
                       {project.category.name}
                     </p>
                   )}
 
-                  <h2 className="mb-5 line-clamp-2 min-h-10 text-sm font-semibold leading-snug text-zinc-900 dark:text-white">
+                  <h2 className="mb-5 line-clamp-2 min-h-10 text-[15px] font-semibold leading-snug text-[#26211b]">
                     {project.title}
                   </h2>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-white/[0.08]">
-                    <span className="text-[11px] text-zinc-500">
+                  <div className="flex items-center justify-between gap-3 border-t border-[#f0eadd] pt-3">
+                    <span className="text-[11px] text-[#a89e8e]">
                       {formatDate(project.created_at)}
                     </span>
 
@@ -324,7 +325,7 @@ export default function ProjectsPage() {
                           href={project.project_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex size-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#277861] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-[#a89e8e] transition hover:bg-[#f1ece2] hover:text-[#26211b]"
                           title="Voir le projet"
                         >
                           <ExternalLink size={15} />
@@ -333,7 +334,7 @@ export default function ProjectsPage() {
 
                       <Link
                         href={`/dayane/dashboard/projects/${project.id}`}
-                        className="inline-flex min-h-8 items-center rounded-lg px-2 text-xs font-semibold text-[#277861] transition hover:bg-[#277861]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#277861] dark:text-emerald-400 dark:hover:bg-emerald-400/10"
+                        className="inline-flex min-h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-[#277861] transition hover:bg-[#277861]/10"
                       >
                         Éditer{" "}
                         <span className="ml-1 transition-transform group-hover:translate-x-0.5">

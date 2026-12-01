@@ -69,8 +69,8 @@ export default function NavbarAdmin() {
         <div
           className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border px-3 transition-all duration-500 sm:min-h-[72px] sm:rounded-3xl sm:px-5 lg:px-6 ${
             scrolled
-              ? "border-zinc-200/80 bg-white/95 shadow-xl shadow-zinc-900/[0.08] dark:border-white/[0.12] dark:bg-[#202124]/95 dark:shadow-black/25"
-              : "border-zinc-200/60 bg-white/80 shadow-lg shadow-zinc-900/[0.05] backdrop-blur-2xl dark:border-white/[0.08] dark:bg-[#48494d]/85"
+              ? "border-[#e5ddce]/90 bg-[#fbf9f4]/95 shadow-xl shadow-[#8a7a63]/[0.10] dark:border-white/[0.12] dark:bg-[#202124]/95 dark:shadow-black/25"
+              : "border-[#e5ddce]/70 bg-[#fbf9f4]/80 shadow-lg shadow-[#8a7a63]/[0.06] backdrop-blur-2xl dark:border-white/[0.08] dark:bg-[#48494d]/85"
           }`}
         >
           {/* Logo : version claire / version sombre */}
@@ -102,17 +102,16 @@ export default function NavbarAdmin() {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined} // Accessibilité
-                  // CORRECTION 5 : classes de couleur mutuellement exclusives
-                  className={`group inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-base font-medium transition-all lg:px-3.5 lg:text-lg ${
+                  className={`group inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 text-base font-medium transition-all lg:text-lg ${
                     active
-                      ? " text-[#d97706] underline underline-offset-6"
-                      : "text-gray-900 hover:text-[#277861] dark:text-zinc-300 dark:hover:text-emerald-300"
+                      ? "bg-[#277861]/10 text-[#1f624f] shadow-[inset_0_0_0_1px_rgba(39,120,97,0.18)]"
+                      : "text-[#5c5546] hover:bg-[#277861]/[0.06] hover:text-[#277861] dark:text-zinc-300 dark:hover:text-emerald-300"
                   }`}
                 >
                   <Icon
                     size={16}
                     strokeWidth={1.9}
-                    className="transition-transform group-hover:-translate-y-0.5"
+                    className={`transition-transform group-hover:-translate-y-0.5 ${active ? "text-[#277861]" : ""}`}
                   />
                   <span>{link.label}</span>
                 </Link>
@@ -125,7 +124,7 @@ export default function NavbarAdmin() {
             <button
               type="button"
               onClick={signOut}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-semibold text-red-500 transition hover:scale-130 sm:px-3 dark:text-red-300 dark:hover:text-red-200"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-semibold text-[#b3423a] transition hover:bg-[#b3423a]/10 sm:px-3 dark:text-red-300 dark:hover:text-red-200"
               aria-label="Déconnexion"
             >
               <LogOut size={16} strokeWidth={2} />

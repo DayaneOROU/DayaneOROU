@@ -1,0 +1,204 @@
+/* ============================================================
+   Thème dashboard — « Ivoire » (refonte complète)
+   Chargé UNIQUEMENT par app/dayane/dashboard/layout.tsx.
+   Le dashboard est toujours clair : les classes .dash-* ne
+   définissent pas de variantes dark.
+   Revenir en arrière : git checkout c3f8a2b -- <fichiers>
+   ============================================================ */
+
+.dash-shell {
+  min-height: 100vh;
+  color: #2b2620;
+  /* Ivoire chaud + deux halos très légers (émeraude / ambre) */
+  background:
+    radial-gradient(60rem 30rem at 88% -8%, rgba(217, 119, 6, 0.06), transparent 60%),
+    radial-gradient(52rem 30rem at -5% -5%, rgba(39, 120, 97, 0.07), transparent 60%),
+    #f4f1ea;
+  background-attachment: fixed;
+}
+
+/* ─────────── Typographie ─────────── */
+
+.dash-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #277861;
+}
+
+.dash-h1 {
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: #26211b;
+}
+
+.dash-sub {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #8a8175;
+}
+
+/* ─────────── Carte générique ─────────── */
+
+.dash-card {
+  background: #fffdf9;
+  border: 1px solid #eae3d7;
+  border-radius: 1.1rem;
+  box-shadow:
+    0 1px 2px rgba(74, 62, 44, 0.04),
+    0 12px 28px -14px rgba(74, 62, 44, 0.1);
+}
+
+.dash-card-hover {
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.dash-card-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(39, 120, 97, 0.3);
+  box-shadow:
+    0 2px 4px rgba(74, 62, 44, 0.05),
+    0 18px 36px -14px rgba(74, 62, 44, 0.16);
+}
+
+/* Les anciennes dashcards (.box-shadow dans globals.css) héritent du même style */
+.dash-shell .box-shadow {
+  background: #fffdf9;
+  border: 1px solid #eae3d7;
+  border-radius: 1.1rem;
+  padding: 1.4rem 1.5rem;
+  box-shadow:
+    0 1px 2px rgba(74, 62, 44, 0.04),
+    0 12px 28px -14px rgba(74, 62, 44, 0.1);
+}
+
+/* ─────────── Boutons ─────────── */
+
+.dash-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #2c8a70 0%, #277861 100%);
+  color: #fdfcf8;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 20px -8px rgba(39, 120, 97, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.dash-btn-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 12px 26px -8px rgba(39, 120, 97, 0.55);
+}
+.dash-btn-primary:active {
+  transform: translateY(0);
+}
+
+.dash-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid #e5ddce;
+  background: #fffdf9;
+  color: #4a4438;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.dash-btn-ghost:hover {
+  border-color: #d6ccba;
+  background: #fdfaf4;
+}
+
+/* ─────────── Champs ─────────── */
+
+.dash-input {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid #e5ddce;
+  background: #fffdf9;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  color: #2b2620;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.dash-input::placeholder {
+  color: #a89e8e;
+}
+.dash-input:focus {
+  border-color: #277861;
+  box-shadow: 0 0 0 3px rgba(39, 120, 97, 0.14);
+}
+
+/* ─────────── Badges ─────────── */
+
+.dash-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.dash-badge-green {
+  background: rgba(39, 120, 97, 0.1);
+  color: #1f624f;
+  border: 1px solid rgba(39, 120, 97, 0.22);
+}
+.dash-badge-amber {
+  background: rgba(217, 119, 6, 0.1);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.25);
+}
+.dash-badge-neutral {
+  background: #f1ede4;
+  color: #7a7264;
+  border: 1px solid #e5ddce;
+}
+
+/* ─────────── Divers ─────────── */
+
+.dash-divider {
+  border-color: #ece5d8;
+}
+
+.dash-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+  background: rgba(39, 120, 97, 0.1);
+  color: #277861;
+}
+
+/* Scrollbar discrète, ton chaud */
+.dash-shell ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.dash-shell ::-webkit-scrollbar-thumb {
+  background: #d9d0c0;
+  border-radius: 999px;
+  border: 2px solid #f4f1ea;
+}
+.dash-shell ::-webkit-scrollbar-thumb:hover {
+  background: #c8bda8;
+}
