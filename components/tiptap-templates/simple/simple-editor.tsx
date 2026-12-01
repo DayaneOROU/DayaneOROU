@@ -9,6 +9,7 @@ import {
   useCurrentEditor,
   useEditor,
   useEditorState,
+  type Editor, // AJOUTÉ : le type de l'éditeur, pour la référence ci-dessous
 } from "@tiptap/react";
 
 // --- Tiptap Core Extensions ---
@@ -79,6 +80,8 @@ import { ThemeToggle } from "@/components/tiptap-templates/simple/theme-toggle";
 
 // --- Lib ---
 import { handleImageUpload, MAX_FILE_SIZE } from "@/lib/tiptap-utils";
+// AJOUTÉ : envoi + création du bloc pour les dépôts et collages
+import { insertImageBlock } from "@/lib/insert-image-block";
 
 // --- Styles ---
 import "@/components/tiptap-templates/simple/simple-editor.scss";
@@ -211,7 +214,7 @@ const MainToolbarContent = ({
 
       <ToolbarGroup>
         <ImageUploadButton text="Add" />
-        {/* AJOUTÉ : menu « + Insérer » (Capture pour l'instant) */}
+        {/* AJOUTÉ : menu « + Insérer » (Capture, Image avec légende, etc.) */}
         <InsertDropdownMenu modal={false} />
       </ToolbarGroup>
 
@@ -266,6 +269,25 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     onChangeRef.current = onChange;
   });
 
+  // AJOUTÉ : l'éditeur n'existe pas encore quand on définit ses réglages : on y accède par une « boîte » (ref)
+  const editorRef = useRef<Editor | null>(null);
+  const [uploadCount, setUploadCount] = useState(0); // nombre d'images en cours d'envoi
+
+  // AJOUTÉ : envoie des images déposées ou collées, une par une, et insère un bloc
+  // « Image avec légende » pour chacune. Doit être défini AVANT useEditor (utilisé dans editorProps).
+  const insertImages = useCallback(async (files: File[], pos?: number) => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    setUploadCount((c) => c + files.length); // affiche « Envoi de l'image… »
+    let at = pos; // seule la première image va à l'endroit du dépôt
+    for (const file of files) {
+      const error = await insertImageBlock(ed, file, "captionedImage", { pos: at });
+      setUploadCount((c) => c - 1);
+      if (error) window.alert(error); // message clair en cas d'échec
+      at = undefined; // les suivantes s'insèrent à la position du curseur
+    }
+  }, []);
+
   const editor = useEditor({
     immediatelyRender: false,
     editorProps: {
@@ -275,6 +297,34 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
         autocapitalize: "off",
         "aria-label": "Main content area, start typing to enter text.",
         class: "simple-editor",
+      },
+      // AJOUTÉ : fichier déposé sur l'éditeur (glisser-déposer depuis l'Explorateur)
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false; // déplacement d'un bloc existant : comportement normal
+        const files = Array.from(event.dataTransfer?.files ?? []);
+        if (files.length === 0) return false; // ni fichier ni image : comportement normal
+        event.preventDefault(); // empêche le navigateur d'ouvrir le fichier
+        const images = files.filter((f) => f.type.startsWith("image/"));
+        if (images.length === 0) {
+          window.alert("Seules les images sont acceptées.");
+          return true;
+        }
+        // position du pointeur dans le texte, pour insérer l'image là où on l'a lâchée
+        const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        insertImages(images, coords?.pos);
+        return true; // on a géré l'événement
+      },
+      // AJOUTÉ : image collée avec Ctrl+V (capture d'écran Win+Maj+S, image copiée)
+      handlePaste: (_view, event) => {
+        const data = event.clipboardData;
+        if (!data) return false;
+        // si du texte accompagne l'image (copie depuis Word, Excel...), on laisse le collage normal
+        if (data.getData("text/plain") || data.getData("text/html")) return false;
+        const images = Array.from(data.files).filter((f) => f.type.startsWith("image/"));
+        if (images.length === 0) return false;
+        event.preventDefault();
+        insertImages(images);
+        return true;
       },
     },
     extensions: [
@@ -320,6 +370,11 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     // AJOUTÉ : à chaque modification, on renvoie le HTML au formulaire
     onUpdate: ({ editor }) => onChangeRef.current?.(editor.getHTML()),
   });
+
+  // AJOUTÉ : garde l'éditeur dans la « boîte » pour les gestionnaires de dépôt et de collage
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   const rect = useCursorVisibility({
     editor,
@@ -386,6 +441,13 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
           onClose={closeSearchAndReplace}
           scrollIntoViewOptions={SEARCH_AND_REPLACE_SCROLL_OPTIONS}
         />
+
+        {/* AJOUTÉ : visible pendant l'envoi d'une image déposée ou collée */}
+        {uploadCount > 0 && (
+          <div role="status" style={{ padding: "8px 16px", fontSize: 13, opacity: 0.7 }}>
+            Envoi de l'image…
+          </div>
+        )}
 
         <EditorContent
           editor={editor}

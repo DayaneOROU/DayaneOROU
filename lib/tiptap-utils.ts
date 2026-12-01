@@ -1,3 +1,4 @@
+import { uploadBlogImage } from "@/lib/upload-blog-image" // AJOUTÉ : notre fonction d'envoi vers Supabase (compression + bucket)
 import type { Node as PMNode } from "@tiptap/pm/model"
 import type { Transaction } from "@tiptap/pm/state"
 import { clsx, type ClassValue } from "clsx"
@@ -14,7 +15,8 @@ import {
   type NodeWithPos,
 } from "@tiptap/react"
 
-export const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
+// MODIFIÉ : 5 Mo -> 20 Mo. Cette limite s'applique AVANT la compression (qui ramène l'image sous 5 Mo)
+export const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
 
 export const MAC_SYMBOLS: Record<string, string> = {
   mod: "⌘",
@@ -378,41 +380,47 @@ export function selectionWithinConvertibleTypes(
   return false
 }
 
+
+
 /**
- * Handles image upload with progress tracking and abort capability
- * @param file The file to upload
- * @param onProgress Optional callback for tracking upload progress
- * @param abortSignal Optional AbortSignal for cancelling the upload
- * @returns Promise resolving to the URL of the uploaded image
+ * MODIFIÉ : envoie réellement l'image vers Supabase Storage (bucket blog-images)
+ * @param file Le fichier choisi
+ * @param onProgress Rappel de progression (le template affiche une barre)
+ * @param abortSignal Signal d'annulation (bouton « annuler » du template)
+ * @returns L'URL publique de l'image envoyée
  */
 export const handleImageUpload = async (
   file: File,
   onProgress?: (event: { progress: number }) => void,
   abortSignal?: AbortSignal
 ): Promise<string> => {
-  // Validate file
   if (!file) {
     throw new Error("No file provided")
   }
-
-  if (file.size > MAX_FILE_SIZE) {
-    throw new Error(
-      `File size exceeds maximum allowed (${MAX_FILE_SIZE / (1024 * 1024)}MB)`
-    )
+  if (abortSignal?.aborted) {
+    throw new Error("Upload cancelled") // annulé avant même de commencer
   }
 
-  // For demo/testing: Simulate upload progress. In production, replace the following code
-  // with your own upload implementation.
-  for (let progress = 0; progress <= 100; progress += 10) {
-    if (abortSignal?.aborted) {
-      throw new Error("Upload cancelled")
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    onProgress?.({ progress })
+  onProgress?.({ progress: 10 }) // le template affiche déjà une barre : on l'amorce
+
+  // Contrôles de format et de taille, compression en WebP, envoi : tout est dans notre fonction
+  const result = await uploadBlogImage(file)
+
+  // Annulé pendant l'envoi : on ignore le résultat (le fichier reste dans le bucket : image orpheline)
+  if (abortSignal?.aborted) {
+    throw new Error("Upload cancelled")
   }
 
-  return "/images/tiptap-ui-placeholder-image.jpg"
+  // Pas d'URL = échec : on lève l'erreur, que le template transmet à son rappel onError
+  if (!result.url) {
+    throw new Error(result.error ?? "Envoi impossible.")
+  }
+
+  onProgress?.({ progress: 100 })
+  return result.url // l'URL publique Supabase, insérée dans l'article à la place de l'image bidon
 }
+
+
 
 type ProtocolOptions = {
   /**
