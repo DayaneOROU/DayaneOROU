@@ -235,6 +235,25 @@
   min-height: 100vh;                /* le fond couvre toute la hauteur de l'écran */
 }
 
+/* ===== MEMOJI D'EN-TÊTE (blogs.header_memoji) =====
+   Posé à droite de la ligne de date, dans le flux : il ne recouvre jamais le titre.
+   Décoratif : alt vide et pointer-events none. */
+.header-memoji {
+  flex: none;                       /* ne se comprime pas dans la ligne */
+  width: 100px;                     /* taille demandée */
+  height: auto;                     /* ratio réel de l'image */
+  margin-top: -10px;                /* remonte un peu : effet « posé sur la page » */
+  transform: rotate(6deg);          /* légère inclinaison, comme un sticker */
+  pointer-events: none;             /* ne capte aucun clic */
+  user-select: none;
+}
+@media (max-width: 640px) {
+  .header-memoji {
+    width: 64px;                    /* petit écran : plus discret, mais toujours présent */
+    margin-top: -2px;
+  }
+}
+
 /* ===== SÉPARATEUR DESSINÉ : remplace le trait horizontal (<hr>) ===== */
 .journal hr {
   border: 0;                        /* retire le trait par défaut du navigateur */

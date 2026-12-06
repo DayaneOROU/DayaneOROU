@@ -35,6 +35,7 @@ export type Blogs = {
   excerpt: string | null            // résumé court affiché dans la liste (nullable : colonne ajoutée en SQL)
   content: string | null            // HTML généré par TipTap
   cover_url: string | null
+  header_memoji: number | null      // AJOUTÉ : id du Memoji d'en-tête (1 à 999), null = aucun
   published: boolean
   created_at: string
   updated_at: string

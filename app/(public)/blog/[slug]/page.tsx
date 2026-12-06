@@ -5,6 +5,7 @@ import { Caveat, DM_Sans, DM_Mono } from "next/font/google";
 import { ArrowLeft } from "lucide-react";
 import { getBlogBySlug } from "@/lib/actions/blogs";
 import { toPublicHtml } from "@/lib/journal-html"; // AJOUTÉ : préparation du HTML (nettoyage + lecteurs vidéo)
+import { memojiUrl } from "@/lib/memoji"; // AJOUTÉ : URL du Memoji d'en-tête
 import "@/styles/journal.css";
 
 // Les polices attendues par journal.css : manuscrite, corps de texte, mono
@@ -82,10 +83,27 @@ export default async function BlogArticlePage({
         </Link>
 
         {/* ── En-tête de l'article ── */}
-        <header className="mt-8 mb-14">
-          <p className="text-xl text-[#B45309]" style={{ fontFamily: "var(--font-hand), cursive" }}>
-            {date} · {readingMinutes(blog.content)} min de lecture
-          </p>
+        <header className="relative mt-8 mb-14">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-xl text-[#B45309]" style={{ fontFamily: "var(--font-hand), cursive" }}>
+              {date} · {readingMinutes(blog.content)} min de lecture
+            </p>
+
+            {/* AJOUTÉ : le Memoji d'en-tête, à place fixe à droite de la ligne de date.
+                Il est DÉCORATIF (alt vide) et ne capte pas le clic. Id inconnu = image absente,
+                jamais une erreur : la colonne ne stocke qu'un entier. */}
+            {blog.header_memoji !== null && blog.header_memoji !== undefined && (
+              <img
+                className="header-memoji"
+                src={memojiUrl(blog.header_memoji)}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                loading="eager"
+                decoding="async"
+              />
+            )}
+          </div>
 
           <h1 className="mt-3 text-4xl font-extrabold leading-[1.1] tracking-tight text-[#1c1b19] sm:text-5xl"
               style={{ fontFamily: "var(--font-montserrat), sans-serif" }}>

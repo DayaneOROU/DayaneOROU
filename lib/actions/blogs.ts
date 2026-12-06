@@ -51,11 +51,21 @@ export async function getBlogBySlug(slug: string) {
 // ============================================
 // CRÉER — un nouvel article
 // ============================================
+// AJOUTÉ : le Memoji d'en-tête est un ENTIER de 1 à 999, ou null (aucun).
+// Aucune clé étrangère : un Memoji retiré de la bibliothèque reste affiché dans l'article.
+function readHeaderMemoji(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null; // « aucun »
+  const parsed = Math.round(Number(value));
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 999) return null; // hors bornes = aucun
+  return parsed;
+}
+
 export async function createBlog(input: {
   title: string;
   excerpt: string;
   content: string; // HTML produit par TipTap
   published: boolean;
+  headerMemoji?: number | null; // AJOUTÉ : Memoji d'en-tête (facultatif)
 }) {
   // Validation côté serveur : ne jamais faire confiance au client
   if (!input.title.trim()) return { error: "Le titre est obligatoire." };
@@ -70,6 +80,7 @@ export async function createBlog(input: {
     excerpt: input.excerpt.trim() || null, // résumé optionnel
     content: input.content, // HTML brut dans la colonne content
     published: input.published, // false = brouillon
+    header_memoji: readHeaderMemoji(input.headerMemoji), // AJOUTÉ : Memoji d'en-tête (ou null)
   });
 
   if (error) return { error: error.message }; // la RLS ou un slug dupliqué remontent ici
@@ -107,7 +118,7 @@ export async function getBlogById(id: string) {
 
   const { data, error } = await supabase
     .from("blogs")
-    .select("id, title, slug, excerpt, content, published") // seulement ce dont le formulaire a besoin
+    .select("id, title, slug, excerpt, content, published, header_memoji") // seulement ce dont le formulaire a besoin (+ le Memoji d'en-tête)
     .eq("id", id)
     .maybeSingle(); // renvoie null si introuvable (au lieu de lever une erreur)
 
@@ -125,6 +136,7 @@ export async function updateBlogContent(
     excerpt: string;
     content: string;
     published: boolean;
+    headerMemoji?: number | null; // AJOUTÉ : Memoji d'en-tête (1 à 999, ou null)
   },
 ) {
   // mêmes validations que createBlog : on ne fait jamais confiance au client
@@ -141,6 +153,7 @@ export async function updateBlogContent(
       excerpt: input.excerpt.trim() || null, // résumé optionnel
       content: input.content, // HTML de TipTap
       published: input.published, // décocher = retour en brouillon
+      header_memoji: readHeaderMemoji(input.headerMemoji), // AJOUTÉ : Memoji d'en-tête (null = aucun)
       updated_at: new Date().toISOString(), // date de dernière modification
       // PAS de slug ici : l'adresse reste stable après la création
     })
