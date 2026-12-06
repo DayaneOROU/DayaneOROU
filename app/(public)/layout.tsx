@@ -8,7 +8,9 @@ import {
   Bebas_Neue,
   Kalam
 } from "next/font/google";
-import ThemeWatcher from "@/components/theme-watcher";
+// RETIRÉ : import ThemeWatcher (il n'était plus rendu dans le <body>). Mode sombre désactivé
+// pour l'instant : voir components/theme-watcher.tsx (DARK_MODE_ENABLED) pour le réactiver.
+// import ThemeWatcher from "@/components/theme-watcher";
 import Navbar from "@/components/navbar";
 
 const kalam = Kalam({

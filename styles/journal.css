@@ -7,6 +7,12 @@
   font-size: 18px;
   line-height: 1.8;                 /* interligne aéré */
   color: #1c1b19;                   /* noir chaud, pas noir pur */
+  /* AJOUTÉ : la colonne devient un « conteneur de requête ». C'est ce qui donne un sens à
+     1cqw (= 1 % de la largeur de la colonne) pour les stickers Memoji. */
+  container-type: inline-size;
+  /* AJOUTÉ : un sticker collé au bord ne doit jamais créer de défilement horizontal.
+     « clip » plutôt que « hidden » : aucun conteneur défilant n'est créé. */
+  overflow-x: clip;
 }
 
 /* ============ TITRES : manuscrits + soulignement ondulé ============ */
@@ -131,36 +137,70 @@
 }
 /* NB : la note doit être placée AVANT le paragraphe qu'elle commente */
 
-/* ============ STICKERS MEMOJI (planche de 6 images) ============ */
-.journal .sticker {
-  position: absolute;               /* par défaut : accroché à un coin de sa capture */
-  width: var(--w, 120px);           /* taille réglable par variable */
-  max-width: 22vw;                  /* ne dépasse jamais sur petit écran */
-  aspect-ratio: 7 / 8;              /* proportions d'une case de la planche */
-  background: url("/memoji/stickers.png") no-repeat;
-  background-size: 600% 100%;       /* 6 cases côte à côte */
-  pointer-events: none;             /* n'intercepte pas les clics */
+/* ============ STICKERS MEMOJI (nouveau nœud « stickerAnchor ») ============
+   HTML public produit par lib/journal-html.ts :
+   <div class="sticker-anchor" data-sticker="4" data-x="62" data-y="-4" data-w="18" data-r="-7"
+        style="--x:62;--y:-4;--w:18;--r:-7">
+     <img src="…/04.webp" alt="" aria-hidden="true">
+   </div>
+   L'IMAGE N'EST JAMAIS EN BASE : elle est fabriquée à l'affichage depuis l'id.
+   (Remplace l'ancien système « planche de 6 images » : .sticker, data-corner, data-float, qui
+   pointait vers /memoji/stickers.png — fichier inexistant.) */
+
+/* L'ancre est un bloc de hauteur 0 : le sticker ne pousse pas le texte d'un pixel. */
+.journal .sticker-anchor {
+  position: relative;               /* repère pour l'image absolue */
+  height: 0;
+  margin: 0;
+  padding: 0;
 }
-/* quelle case de la planche : 0 = cœur, 1 = salut, 2 = haussement, 3 = stop, 4 = présente, 5 = merci */
-.journal .sticker[data-sticker="0"] { background-position: 0 0; }
-.journal .sticker[data-sticker="1"] { background-position: 20% 0; }
-.journal .sticker[data-sticker="2"] { background-position: 40% 0; }
-.journal .sticker[data-sticker="3"] { background-position: 60% 0; }
-.journal .sticker[data-sticker="4"] { background-position: 80% 0; }
-.journal .sticker[data-sticker="5"] { background-position: 100% 0; }
-/* coins d'accroche sur une capture */
-.journal .sticker[data-corner="tl"] { left: -40px;  top: -62px;    transform: rotate(-9deg); }
-.journal .sticker[data-corner="tr"] { right: -40px; top: -62px;    transform: rotate(8deg); }
-.journal .sticker[data-corner="bl"] { left: -40px;  bottom: -66px; transform: rotate(-7deg); }
-.journal .sticker[data-corner="br"] { right: -40px; bottom: -66px; transform: rotate(7deg); }
-/* sticker flottant libre dans le texte (futur nœud « Sticker ») */
-.journal .sticker[data-float] {
-  position: relative;               /* revient dans le flux */
-  float: right;
-  margin: 0 0 12px 24px;
-  transform: rotate(6deg);
+
+.journal .sticker-anchor img {
+  position: absolute;               /* posée au-dessus du texte, sans le déplacer */
+  left: calc(var(--x, 70) * 1%);    /* % de la largeur de colonne */
+  top: calc(var(--y, 0) * 1cqw);    /* 1 unité = 1 % de la largeur de colonne */
+  width: max(calc(var(--w, 18) * 1cqw), 44px); /* jamais moins de 44 px */
+  height: auto;                     /* la hauteur suit le ratio réel de l'image */
+  max-width: none;                  /* neutralise la règle générale de .journal img */
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: rotate(calc(var(--r, 0) * 1deg));
+  transform-origin: 50% 50%;
+  pointer-events: none;             /* un sticker ne capte jamais un clic : on lit le texte dessous */
+  user-select: none;
+  z-index: 1;                       /* devant le texte */
 }
-.journal .sticker[data-float="left"] { float: left; margin: 0 24px 12px 0; transform: rotate(-6deg); }
+
+/* Miroir : scaleX(-1) s'ajoute APRÈS la rotation (sinon la rotation serait annulée). */
+.journal .sticker-anchor[data-flip="1"] img {
+  transform: rotate(calc(var(--r, 0) * 1deg)) scaleX(-1);
+}
+
+/* Sticker volontairement placé DERRIÈRE le texte (data-layer="back").
+   isolation:isolate crée l'empilement local nécessaire pour qu'un z-index négatif reste
+   visible au-dessus du papier et sous le texte. */
+.journal {
+  isolation: isolate;
+}
+.journal .sticker-anchor[data-layer="back"] img {
+  z-index: -1;
+}
+
+/* Masquage mobile demandé sticker par sticker. */
+@media (max-width: 600px) {
+  .journal .sticker-anchor[data-hide-mobile="1"] {
+    display: none;
+  }
+}
+
+/* Navigateur sans unité de conteneur (cqw) : le placement serait faux, donc on masque.
+   Le texte reste intact : le sticker est purement décoratif. */
+@supports not (width: 1cqw) {
+  .journal .sticker-anchor {
+    display: none;
+  }
+}
 
 /* ============ MOBILE : les notes passent sous leur paragraphe ============ */
 @media (max-width: 1100px) {
@@ -312,3 +352,504 @@
   overflow-x: auto;                 /* défilement horizontal si une ligne est trop longue */
 }
 .journal .terminal code { background: none; padding: 0; color: inherit; font: inherit; }
+/* ============================================================
+   VARIABLES DE THÈME DU JOURNAL (--j-*)
+   Toutes les couleurs des blocs récents passent par ici : un seul
+   endroit à changer pour une autre ambiance. Le thème par défaut
+   est « Papier » (la page article est beige).
+   ============================================================ */
+.journal-page,
+.journal {
+  /* --- Encart : fond / bordure / libellé, pour les 4 variantes --- */
+  --j-callout-info-bg: #EEF2F7;
+  --j-callout-info-border: #B7C4D6;
+  --j-callout-info-label: #1E3A5F;
+
+  --j-callout-tip-bg: #E8F3EC;
+  --j-callout-tip-border: #9DCBB0;
+  --j-callout-tip-label: #166534;
+
+  --j-callout-warning-bg: #FDF1DC;
+  --j-callout-warning-border: #EBC27A;
+  --j-callout-warning-label: #92400E;
+
+  --j-callout-danger-bg: #FDECEC;
+  --j-callout-danger-border: #F2A9A9;
+  --j-callout-danger-label: #991B1B;
+
+  /* --- Post-it --- */
+  --j-postit-bg: #F7E58B;           /* le jaune du papier */
+  --j-postit-ink: #4A3B0B;          /* encre brun foncé, lisible sur le jaune */
+  --j-tape: #E7D49C;                /* le scotch (même teinte que celui des captures) */
+
+  /* --- Badge techno --- */
+  --j-badge-bg: #EFE9DB;
+  --j-badge-border: #C9C2B2;
+  --j-badge-ink: #1C1B19;
+
+  /* --- Papier : sert de fond aux étiquettes posées sur un bord (Verdict) --- */
+  --j-paper: #F8F4EA;
+
+  /* --- Code : palette de coloration (appliquée côté public, jamais stockée) --- */
+  --j-code-bg: #1C1B19;
+  --j-code-ink: #F8F4EA;
+  --j-code-comment: #8A8578;
+  --j-code-keyword: #8FD3B6;
+  --j-code-function: #F6B352;
+  --j-code-string: #F4D58D;
+}
+
+/* --- Nuit : mêmes blocs, couleurs lisibles sur fond sombre ---
+   Volontairement OPT-IN (attribut data-theme="nuit" sur .journal-page
+   ou .journal) et non branché sur .dark : la page article reste beige
+   même quand le système est en sombre, donc ces teintes sombres ne
+   doivent s'afficher que sur une page réellement passée en Nuit. */
+.journal-page[data-theme="nuit"],
+.journal[data-theme="nuit"] {
+  --j-callout-info-bg: #1B2634;
+  --j-callout-info-border: #37506B;
+  --j-callout-info-label: #A9C6E8;
+
+  --j-callout-tip-bg: #16261C;
+  --j-callout-tip-border: #2F5A3E;
+  --j-callout-tip-label: #8FD3A8;
+
+  --j-callout-warning-bg: #2A2113;
+  --j-callout-warning-border: #6B4E1C;
+  --j-callout-warning-label: #E7BE72;
+
+  --j-callout-danger-bg: #2C1717;
+  --j-callout-danger-border: #6E2B2B;
+  --j-callout-danger-label: #F0A0A0;
+
+  --j-postit-bg: #3A3418;           /* le papier jaune reste chaud, mais assombri */
+  --j-postit-ink: #F5E9B8;          /* encre claire sur le post-it de nuit */
+  --j-tape: #5A4F2C;
+
+  --j-badge-bg: #2A2925;
+  --j-badge-border: #4A4740;
+  --j-badge-ink: #EDE7DA;
+
+  --j-paper: #1B1A17;
+}
+
+/* ============================================================
+   ENCART (nœud « callout ») : <div class="callout" data-variant="…">
+   Le libellé est écrit par le CSS depuis data-variant : zéro HTML en plus.
+   ============================================================ */
+.journal .callout {
+  /* valeurs par défaut = variante info, au cas où data-variant manque */
+  --j-callout-current-bg: var(--j-callout-info-bg);
+  --j-callout-current-border: var(--j-callout-info-border);
+  --j-callout-current-label: var(--j-callout-info-label);
+
+  position: relative;
+  margin: 34px 0;
+  padding: 16px 20px 14px;
+  background: var(--j-callout-current-bg);
+  border: 1px solid var(--j-callout-current-border);
+  border-radius: 10px;
+}
+.journal .callout[data-variant="info"] {
+  --j-callout-current-bg: var(--j-callout-info-bg);
+  --j-callout-current-border: var(--j-callout-info-border);
+  --j-callout-current-label: var(--j-callout-info-label);
+}
+.journal .callout[data-variant="tip"] {
+  --j-callout-current-bg: var(--j-callout-tip-bg);
+  --j-callout-current-border: var(--j-callout-tip-border);
+  --j-callout-current-label: var(--j-callout-tip-label);
+}
+.journal .callout[data-variant="warning"] {
+  --j-callout-current-bg: var(--j-callout-warning-bg);
+  --j-callout-current-border: var(--j-callout-warning-border);
+  --j-callout-current-label: var(--j-callout-warning-label);
+}
+.journal .callout[data-variant="danger"] {
+  --j-callout-current-bg: var(--j-callout-danger-bg);
+  --j-callout-current-border: var(--j-callout-danger-border);
+  --j-callout-current-label: var(--j-callout-danger-label);
+}
+
+/* le libellé : petites majuscules espacées, une ligne au-dessus du texte */
+.journal .callout::before {
+  content: "Info";                  /* remplacé variante par variante ci-dessous */
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .14em;            /* l'espacement demandé */
+  text-transform: uppercase;
+  color: var(--j-callout-current-label);
+}
+.journal .callout[data-variant="info"]::before { content: "Info"; }
+.journal .callout[data-variant="tip"]::before { content: "Astuce"; }
+.journal .callout[data-variant="warning"]::before { content: "Attention"; }
+.journal .callout[data-variant="danger"]::before { content: "Danger"; }
+
+/* les paragraphes intérieurs : pas de marge résiduelle en haut ni en bas */
+.journal .callout > *:first-child { margin-top: 0; }
+.journal .callout > *:last-child { margin-bottom: 0; }
+
+/* ============================================================
+   POST-IT (nœud « post-it ») : <div class="post-it"> texte </div>
+   ============================================================ */
+.journal .post-it {
+  position: relative;               /* repère pour le scotch */
+  width: 230px;
+  margin: 44px auto;                /* centré dans la colonne */
+  padding: 30px 18px 22px;
+  background: var(--j-postit-bg);
+  font-family: var(--font-hand), cursive; /* Caveat */
+  font-size: 27px;
+  line-height: 1.15;
+  color: var(--j-postit-ink);
+  text-align: center;
+  transform: rotate(2.5deg);        /* posé de travers, à la main */
+  box-shadow: 0 10px 22px -12px rgba(28, 27, 25, .45); /* ombre légère : le papier se décolle */
+}
+.journal .post-it::before {         /* le morceau de scotch, en haut et centré */
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  margin-left: -32px;               /* centré (64 / 2) */
+  width: 64px;
+  height: 20px;
+  background: var(--j-tape);
+  opacity: .85;
+  transform: rotate(-2deg);
+}
+
+/* ============================================================
+   BADGE TECHNO (marque « tech-badge ») : <span class="tech-badge">
+   Une pastille dans le fil du texte : elle ne casse pas la ligne.
+   ============================================================ */
+.journal .tech-badge {
+  display: inline;
+  padding: 1px 9px;
+  border: 1px solid var(--j-badge-border);
+  border-radius: 999px;             /* pastille */
+  background: var(--j-badge-bg);
+  color: var(--j-badge-ink);
+  font-family: var(--font-mono), "DM Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;              /* une techno ne se coupe pas en deux lignes */
+}
+
+/* ============================================================
+   VIDÉO YOUTUBE (nœud « video-embed »)
+   En base : <figure class="video-embed" data-youtube-id="…"><figcaption>…</figcaption></figure>
+   Sur la page publique, lib/journal-html.ts ajoute l'<iframe> du lecteur
+   youtube-nocookie.com DANS cette figure : la légende, elle, reste dessous.
+   ============================================================ */
+.journal .video-embed {
+  margin: 44px 0;
+}
+
+/* le lecteur : 16/9, coins doux, fond sombre le temps du chargement */
+.journal .video-embed iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;                        /* pas de cadre par défaut du navigateur */
+  border-radius: 10px;
+  background: #1c1b19;
+}
+/* éviter le liseré/le double clic sur le lecteur */
+.journal .video-embed iframe { overflow: hidden; }
+
+/* identifiant absent ou invalide : la boîte sombre reste affichée, avec le triangle centré
+   (la classe « is-loaded » n'est posée par lib/journal-html.ts que si un iframe a été fabriqué) */
+.journal .video-embed:not(.is-loaded)::before {
+  content: "";
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background-color: #1c1b19;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23F8F4EA' fill-opacity='.92'/%3E%3Cpath d='M26 19 L47 32 L26 45 Z' fill='%231C1B19'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 64px 64px;
+}
+
+/* la légende manuscrite, sous la vidéo */
+.journal .video-embed figcaption {
+  margin-top: 10px;
+  font-family: var(--font-hand), cursive; /* Caveat */
+  font-size: 28px;
+  line-height: 1.15;
+  text-align: center;
+  color: #1c1b19;
+}
+.journal .video-embed figcaption:empty { display: none; } /* pas de légende : pas d'espace réservé */
+
+/* ============================================================
+   CHIFFRES CLÉS (nœud « key-figures »)
+   <div class="key-figures"><div class="kf-card"><span class="kf-num">12</span><span class="kf-label">…</span></div>×3</div>
+   ============================================================ */
+.journal .key-figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 3 cartes */
+  gap: 12px;
+  margin: 34px 0;
+}
+.journal .key-figures .kf-card {
+  padding: 16px 14px;
+  border: 1px solid #e4dfd2;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+.journal .key-figures .kf-num {
+  display: block;
+  font-family: var(--font-title), "Archivo Black", sans-serif;
+  font-weight: 900;
+  font-size: 24px;                  /* le grand nombre */
+  line-height: 1.1;
+  color: #1c1b19;
+}
+.journal .key-figures .kf-label {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #6b6558;
+}
+@media (max-width: 700px) {
+  .journal .key-figures { grid-template-columns: 1fr; } /* petit écran : les cartes s'empilent */
+}
+
+/* ============================================================
+   FICHE RÉCAP (nœud « recap »)
+   <div class="recap"><div class="recap-item"><span class="rc-label">STATUT</span><span class="rc-value">● En ligne</span></div>×4</div>
+   La 4e ligne est le statut : elle est écrite en vert.
+   ============================================================ */
+.journal .recap {
+  margin: 34px 0;
+  border: 1px solid #e4dfd2;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.journal .recap .recap-item {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #efeae0;
+}
+.journal .recap .recap-item:last-child { border-bottom: 0; }
+.journal .recap .rc-label {
+  flex: 0 0 38%;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 11px;                  /* libellé 11 px */
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .12em;            /* majuscules espacées */
+  text-transform: uppercase;
+  color: #8a8175;
+}
+.journal .recap .rc-value {
+  flex: 1 1 auto;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #1c1b19;
+}
+.journal .recap .recap-item:nth-child(4) .rc-value { color: #166534; } /* statut vert */
+
+/* ============================================================
+   CHRONOLOGIE (nœud « timeline ») : <ol class="timeline"><li class="tl-item">…
+   ============================================================ */
+.journal ol.timeline {
+  list-style: none;
+  margin: 34px 0;
+  padding: 0 0 0 22px;
+}
+.journal ol.timeline .tl-item {
+  position: relative;
+  padding: 0 0 22px 22px;
+  border-left: 1px solid #e4dfd2; /* le trait vertical de la chronologie */
+}
+.journal ol.timeline .tl-item:last-child {
+  border-left-color: transparent; /* le trait s'arrête à la dernière étape */
+  padding-bottom: 0;
+}
+.journal ol.timeline .tl-item::before {
+  content: "";
+  position: absolute;
+  left: -5px;                       /* centrée sur le trait */
+  top: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7F1D1D;              /* la pastille */
+  box-shadow: 0 0 0 3px var(--j-paper); /* liseré de la couleur du papier */
+}
+.journal ol.timeline .tl-date {
+  display: block;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 700;                 /* la date en gras */
+  font-size: 13px;
+  line-height: 1.4;
+  color: #1c1b19;
+  margin-bottom: 2px;
+}
+.journal ol.timeline .tl-text {
+  display: block;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #3f3a33;
+}
+
+/* ============================================================
+   AVANT / APRÈS (nœud « before-after »)
+   Les libellés viennent du CSS, depuis data-kind. Tout est en DM Mono.
+   ============================================================ */
+.journal .before-after {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 34px 0;
+}
+.journal .before-after .ba-card {
+  position: relative;
+  padding: 34px 16px 16px;          /* le haut est laissé au libellé */
+  border-radius: 10px;
+  font-family: var(--font-mono), "DM Mono", ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.journal .before-after .ba-card::before {
+  content: "AVANT";
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .16em;
+}
+.journal .before-after .ba-card[data-kind="before"] {
+  background: #FDECEC;              /* rouge */
+  border: 1px solid #F2C9C9;
+  color: #7F1D1D;
+}
+.journal .before-after .ba-card[data-kind="before"]::before { color: #991B1B; content: "AVANT"; }
+.journal .before-after .ba-card[data-kind="after"] {
+  background: #E8F3EC;              /* vert */
+  border: 1px solid #B6D9C4;
+  color: #14532D;
+}
+.journal .before-after .ba-card[data-kind="after"]::before { color: #166534; content: "APRÈS"; }
+@media (max-width: 700px) {
+  .journal .before-after { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   VERDICT (nœud « verdict ») : cadre 2 px, étiquette sur le bord haut, 3 colonnes
+   Les titres des colonnes sont écrits par le CSS (n-ième colonne) : rien en base.
+   ============================================================ */
+.journal .verdict {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 42px 0 34px;
+  padding: 26px 18px 18px;
+  border: 2px solid #1c1b19;        /* cadre 2 px */
+  border-radius: 10px;
+}
+.journal .verdict::before {
+  content: "VERDICT";               /* l'étiquette sur le bord haut */
+  position: absolute;
+  top: -9px;
+  left: 18px;
+  padding: 0 8px;
+  background: var(--j-paper);       /* coupe la bordure */
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  color: #1c1b19;
+}
+.journal .verdict .vc-col {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1c1b19;
+}
+.journal .verdict .vc-col::before {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6b6558;
+}
+.journal .verdict .vc-col:nth-child(1)::before { content: "Points forts"; }
+.journal .verdict .vc-col:nth-child(2)::before { content: "Limites"; }
+.journal .verdict .vc-col:nth-child(3)::before { content: "Pour qui"; }
+@media (max-width: 700px) {
+  .journal .verdict { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   GALERIE (nœud « gallery ») : 3 colonnes, images de 90 px de haut, en cover
+   ============================================================ */
+.journal .gallery {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 34px 0;
+}
+.journal .gallery img.g-item {
+  display: block;
+  width: 100%;
+  height: 90px;                     /* hauteur imposée */
+  object-fit: cover;                /* remplit la case sans déformer */
+  margin: 0;                        /* neutralise la marge de « .journal img » */
+  border-radius: 8px;
+  box-shadow: none;                 /* neutralise l'ombre de « .journal img » */
+}
+@media (max-width: 700px) {
+  .journal .gallery { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============================================================
+   BLOC DE CODE : <pre><code class="language-…">
+   La couleur n'est JAMAIS stockée en base : elle est appliquée côté public
+   (dans toPublicHtml, après le nettoyage) sous forme de classes .tok-*.
+   ============================================================ */
+.journal pre {
+  margin: 34px 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: var(--j-code-bg);
+  color: var(--j-code-ink);
+  font-family: var(--font-mono), "DM Mono", ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 2;
+}
+.journal pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+
+/* palette de coloration : les classes .tok-* sont produites par le surligneur
+   (ajouté côté public seulement, jamais en base) */
+.journal .tok-com { color: var(--j-code-comment); }  /* commentaires #8a8578 */
+.journal .tok-kw  { color: var(--j-code-keyword); }  /* mots-clés #8FD3B6 */
+.journal .tok-fn  { color: var(--j-code-function); } /* fonctions #F6B352 */
+.journal .tok-str { color: var(--j-code-string); }   /* chaînes #F4D58D */

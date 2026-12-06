@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Caveat, DM_Sans, DM_Mono } from "next/font/google";
 import { ArrowLeft } from "lucide-react";
 import { getBlogBySlug } from "@/lib/actions/blogs";
+import { toPublicHtml } from "@/lib/journal-html"; // AJOUTÉ : préparation du HTML (nettoyage + lecteurs vidéo)
 import "@/styles/journal.css";
 
 // Les polices attendues par journal.css : manuscrite, corps de texte, mono
@@ -117,7 +118,7 @@ export default async function BlogArticlePage({
         {/* ── L'article : HTML produit par TipTap, stylé par journal.css ── */}
         <article
           className="journal"
-          dangerouslySetInnerHTML={{ __html: blog.content ?? "" }}
+          dangerouslySetInnerHTML={{ __html: toPublicHtml(blog.content) }}
         />
 
         {/* ── Signature ── */}

@@ -75,8 +75,11 @@ import { useIsBreakpoint } from "@/hooks/use-is-breakpoint";
 import { useWindowSize } from "@/hooks/use-window-size";
 import { useCursorVisibility } from "@/hooks/use-cursor-visibility";
 
-// --- Components ---
-import { ThemeToggle } from "@/components/tiptap-templates/simple/theme-toggle";
+// RETIRÉ : import { ThemeToggle } (mode sombre). Le bouton lune/soleil n'est plus affiché :
+// il ajoutait la classe `.dark` sur <html>, ce qui assombrissait TOUT le site (les variables
+// de app/globals.css existent aussi en .dark). Pour le remettre un jour : décommenter cette
+// ligne ET <ThemeToggle /> dans la barre d'outils ci-dessous.
+// import { ThemeToggle } from "@/components/tiptap-templates/simple/theme-toggle";
 
 // --- Lib ---
 import { handleImageUpload, MAX_FILE_SIZE } from "@/lib/tiptap-utils";
@@ -110,6 +113,51 @@ import { TableKit } from "@tiptap/extension-table";
 import "@/components/tiptap-node/table-node/table-node.scss";
 import { TerminalBlock } from "@/components/tiptap-extension/terminal-block-extension";
 import "@/components/tiptap-node/terminal-block-node/terminal-block-node.scss";
+
+// AJOUTÉ : l'Encart (4 variantes), le Post-it et le Badge techno (extensions + styles éditeur)
+import { Callout } from "@/components/tiptap-extension/callout-extension";
+import "@/components/tiptap-node/callout-node/callout-node.scss";
+import { PostIt } from "@/components/tiptap-extension/post-it-extension";
+import "@/components/tiptap-node/post-it-node/post-it-node.scss";
+import { TechBadge } from "@/components/tiptap-extension/tech-badge-extension";
+import "@/components/tiptap-node/tech-badge-node/tech-badge-node.scss";
+
+// AJOUTÉ : la Vidéo YouTube (extension + styles éditeur ; l'iframe n'existe QUE sur la page publique)
+import { VideoEmbed } from "@/components/tiptap-extension/video-embed-extension";
+import "@/components/tiptap-node/video-embed-node/video-embed-node.scss";
+
+// AJOUTÉ : les blocs de données — Chiffres clés, Fiche récap, Chronologie,
+// Avant/Après, Verdict, Galerie (chacun a son extension et son style éditeur)
+import {
+  KeyFigures,
+  KeyFigure,
+  KeyFigureNum,
+  KeyFigureLabel,
+} from "@/components/tiptap-extension/key-figures-extension";
+import "@/components/tiptap-node/key-figures-node/key-figures-node.scss";
+import { Recap, RecapItem, RecapLabel, RecapValue } from "@/components/tiptap-extension/recap-extension";
+import "@/components/tiptap-node/recap-node/recap-node.scss";
+import {
+  Timeline,
+  TimelineItem,
+  TimelineDate,
+  TimelineText,
+} from "@/components/tiptap-extension/timeline-extension";
+import "@/components/tiptap-node/timeline-node/timeline-node.scss";
+import {
+  BeforeAfter,
+  BeforeAfterCard,
+} from "@/components/tiptap-extension/before-after-extension";
+import "@/components/tiptap-node/before-after-node/before-after-node.scss";
+import { Verdict, VerdictColumn } from "@/components/tiptap-extension/verdict-extension";
+import "@/components/tiptap-node/verdict-node/verdict-node.scss";
+import { Gallery, GalleryImage } from "@/components/tiptap-extension/gallery-extension";
+import "@/components/tiptap-node/gallery-node/gallery-node.scss";
+
+// AJOUTÉ : le sticker Memoji libre (extension + style éditeur). Le nœud ne stocke qu'un id :
+// l'image est fabriquée à l'affichage, donc retirer un Memoji de la bibliothèque ne casse rien.
+import { StickerAnchor } from "@/components/tiptap-extension/sticker-extension";
+import "@/components/tiptap-node/sticker-node/sticker-anchor-node.scss";
 
 const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
   block: "center",
@@ -229,7 +277,7 @@ const MainToolbarContent = ({
           data-active-state={isSearchAndReplaceOpen ? "on" : "off"}
           onClick={onSearchAndReplaceClick}
         />
-        <ThemeToggle />
+        {/* RETIRÉ : <ThemeToggle /> — le mode sombre est désactivé pour l'instant (voir l'import). */}
       </ToolbarGroup>
     </>
   );
@@ -330,6 +378,9 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     extensions: [
       StarterKit.configure({
         horizontalRule: false,
+        // AJOUTÉ : la couleur du code n'est jamais stockée ; on garde seulement
+        // <pre><code class="language-…"> grâce à la langue par défaut « text ».
+        codeBlock: { defaultLanguage: "text" },
         link: {
           openOnClick: false,
           enableClickSelection: true,
@@ -348,6 +399,30 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
       ProjectLinks, // AJOUTÉ : les Boutons code / démo
       TableKit.configure({ table: { resizable: false } }),
       TerminalBlock, // AJOUTÉ : le Bloc terminal
+      Callout, // AJOUTÉ : l'Encart (info / astuce / attention / danger)
+      PostIt, // AJOUTÉ : le Post-it
+      TechBadge, // AJOUTÉ : le Badge techno (marque posée sur le texte)
+      VideoEmbed, // AJOUTÉ : la Vidéo YouTube (figure + légende, jamais d'iframe en base)
+      // AJOUTÉ : les blocs de données
+      KeyFigures,
+      KeyFigure,
+      KeyFigureNum,
+      KeyFigureLabel,
+      Recap,
+      RecapItem,
+      RecapLabel,
+      RecapValue,
+      Timeline,
+      TimelineItem,
+      TimelineDate,
+      TimelineText,
+      BeforeAfter,
+      BeforeAfterCard,
+      Verdict,
+      VerdictColumn,
+      Gallery,
+      GalleryImage,
+      StickerAnchor, // AJOUTÉ : le sticker Memoji (image calculée, jamais stockée)
       Image,
       // RETIRÉ : Typography
       Superscript,

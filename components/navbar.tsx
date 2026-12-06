@@ -7,8 +7,8 @@ import { HamburgerMenuOverlay } from "@/components/lightswind/hamburger-menu-ove
 
 const links = [
   { label: "Accueil", href: "/", icon: House },
-  { label: "Projects", href: "/projects", icon: FolderOpenDot },
-  { label: "Blogs", href: "/blogs", icon: FilePen },
+  { label: "Projects", href: "/project", icon: FolderOpenDot },
+  { label: "Blogs", href: "/blog", icon: FilePen },
   { label: "Contacts", href: "/contact", icon: User },
 ];
 

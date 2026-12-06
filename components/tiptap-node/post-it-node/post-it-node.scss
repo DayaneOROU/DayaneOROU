@@ -1,0 +1,38 @@
+// AJOUTÉ : style du Post-it DANS L'ÉDITEUR (copie des règles de journal.css).
+.tiptap.ProseMirror .post-it {
+  position: relative; // repère pour le scotch
+  width: 230px;
+  margin: 40px auto; // centré dans la colonne
+  padding: 28px 18px 20px;
+  background: var(--j-postit-bg, #f7e58b);
+  font-family: var(--font-hand), "Caveat", cursive; // manuscrit, avec repli si la variable n'existe pas ici
+  font-size: 27px;
+  line-height: 1.15;
+  color: var(--j-postit-ink, #4a3b0b);
+  text-align: center;
+  transform: rotate(2.5deg); // posé de travers
+  box-shadow: 0 10px 22px -12px rgba(28, 27, 25, 0.45); // ombre légère : le papier se décolle
+  min-height: 1.15em; // un post-it vide reste visible et cliquable
+  outline: 1px dashed rgba(74, 59, 11, 0.35); // aide visuelle ÉDITEUR SEULEMENT
+  outline-offset: 6px;
+
+  &::before {
+    // le morceau de scotch, centré sur le bord haut
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    margin-left: -32px; // centré (64 / 2)
+    width: 64px;
+    height: 20px;
+    background: var(--j-tape, #e7d49c);
+    opacity: 0.85;
+    transform: rotate(-2deg);
+  }
+
+  @media (max-width: 700px) {
+    // petit écran : le post-it prend la largeur disponible
+    width: auto;
+    max-width: 230px;
+  }
+}

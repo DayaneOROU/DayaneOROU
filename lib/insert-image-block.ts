@@ -43,3 +43,48 @@ export async function insertImageBlock(
   }
   return null
 }
+
+// AJOUTÉ : Galerie — envoie PLUSIEURS images (sélection multiple) puis insère un seul bloc.
+// Chaque image passe par la MÊME fonction d'envoi que la Capture / l'Image avec légende
+// (contrôle du format, compression en WebP, bucket). Une image refusée n'annule pas les autres :
+// on garde celles qui ont réussi et on le dit. Renvoie null, ou un message d'erreur lisible.
+export async function insertGalleryBlock(
+  editor: Editor,
+  files: File[],
+  options: { pos?: number } = {}
+): Promise<string | null> {
+  if (files.length === 0) return "Aucune image choisie."
+
+  const urls: string[] = [] // les URL des images envoyées
+  const refused: string[] = [] // les messages d'erreur des images refusées
+
+  // Envois un par un : c'est plus doux pour le réseau et l'ordre des images est celui du choix
+  for (const file of files) {
+    const result = await uploadBlogImage(file)
+    if (result.url) urls.push(result.url)
+    else refused.push(result.error ?? "Envoi impossible.")
+  }
+
+  // L'utilisateur a pu quitter la page pendant les envois
+  if (editor.isDestroyed) return "L'éditeur a été fermé pendant l'envoi."
+  if (urls.length === 0) return refused[0] ?? "Aucune image n'a pu être envoyée."
+
+  // Un nœud galleryImage par image (le conteneur exige au moins une image)
+  const block = {
+    type: "gallery",
+    content: urls.map((src) => ({ type: "galleryImage", attrs: { src, alt: "" } })),
+  }
+
+  const chain = editor.chain().focus()
+  if (typeof options.pos === "number") {
+    chain.insertContentAt(options.pos, [block, { type: "paragraph" }]).run()
+  } else {
+    chain.insertContent([block, { type: "paragraph" }]).run()
+  }
+
+  // Certaines images ont été refusées : on le signale sans revenir en arrière
+  if (refused.length > 0) {
+    return `${refused.length} image(s) non envoyée(s) : ${refused[0]}`
+  }
+  return null
+}

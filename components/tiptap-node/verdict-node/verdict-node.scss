@@ -1,0 +1,54 @@
+// AJOUTÉ : style du Verdict DANS L'ÉDITEUR (copie des règles de journal.css).
+// L'étiquette VERDICT est posée sur le bord haut : son fond doit être celui du papier de l'éditeur.
+.tiptap.ProseMirror .verdict {
+  position: relative;
+  margin: 42px 0 34px;
+  padding: 26px 18px 18px;
+  border: 2px solid #1c1b19; // cadre 2 px
+  border-radius: 10px;
+
+  &::before {
+    // l'étiquette sur le bord haut
+    content: "VERDICT";
+    position: absolute;
+    top: -9px;
+    left: 18px;
+    padding: 0 8px;
+    background: #eeede7; // la couleur de la feuille : elle « coupe » la bordure
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #1c1b19;
+  }
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); // 3 colonnes
+  gap: 16px;
+
+  .vc-col {
+    min-height: 3em;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1c1b19;
+
+    // les titres des 3 colonnes, écrits par le CSS
+    &::before {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b6558;
+    }
+    &:nth-child(1)::before { content: "Points forts"; }
+    &:nth-child(2)::before { content: "Limites"; }
+    &:nth-child(3)::before { content: "Pour qui"; }
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr; // petit écran : les colonnes s'empilent
+  }
+}

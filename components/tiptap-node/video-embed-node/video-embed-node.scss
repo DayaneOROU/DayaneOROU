@@ -1,0 +1,44 @@
+// AJOUTÉ : style de la Vidéo YouTube DANS L'ÉDITEUR (copie des règles de journal.css).
+// La boîte 16/9 et le triangle sont dessinés par ::before en image de fond centrée :
+// le centrage est exact quel que soit l'écran, sans calcul de position.
+.tiptap.ProseMirror .video-embed {
+  margin: 40px 0;
+
+  &::before {
+    content: "";
+    display: block;
+    aspect-ratio: 16 / 9; // la ratio demandée
+    border-radius: 10px;
+    background-color: #1c1b19; // fond sombre
+    // rond clair + triangle sombre, centrés dans la zone
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23F8F4EA' fill-opacity='.92'/%3E%3Cpath d='M26 19 L47 32 L26 45 Z' fill='%231C1B19'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 64px 64px;
+    background-blend-mode: normal;
+  }
+
+  figcaption {
+    margin-top: 10px;
+    font-family: var(--font-hand), "Caveat", cursive;
+    font-size: 28px;
+    line-height: 1.15;
+    text-align: center;
+    color: #1c1b19;
+    min-height: 1.3em; // une légende vide reste cliquable
+    outline: 1px dashed rgba(28, 27, 25, 0.25); // aide visuelle ÉDITEUR SEULEMENT
+    outline-offset: 4px;
+
+    // légende vide : un repère discret dans l'éditeur seulement
+    &:empty::before {
+      content: "Légende (facultatif)";
+      opacity: 0.4;
+    }
+  }
+
+  &.ProseMirror-selectednode::before {
+    // le bloc est sélectionné : contour ambre, comme les autres médias
+    outline: 2px solid #d97706;
+    outline-offset: 8px;
+  }
+}
