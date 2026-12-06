@@ -31,8 +31,9 @@ declare module "@tiptap/core" {
 
   interface Commands<ReturnType> {
     stickerAnchor: {
-      // Insère un sticker ; tous les réglages sont facultatifs (défauts x=70, y=0, w=18, r=0)
-      insertSticker: (attrs?: Partial<StickerAttrs>) => ReturnType;
+      // Insère un sticker ; tous les réglages sont facultatifs (défauts x=70, y=0, w=18, r=0).
+      // L'id s'appelle `sticker`, mais `id` est aussi accepté (forme insertSticker({ id })).
+      insertSticker: (attrs?: Partial<StickerAttrs> & { id?: number }) => ReturnType;
       // Bascule l'aperçu mobile (colonne de l'éditeur forcée à 390 px)
       setStickerMobilePreview: (enabled: boolean) => ReturnType;
     };
@@ -93,9 +94,11 @@ export const StickerAnchor = Node.create<Record<string, never>, StickerStorage>(
       insertSticker:
         (attrs = {}) =>
         ({ commands }) => {
+          // `id` est un alias de `sticker` : les deux formes marchent.
+          const { id, ...rest } = attrs as Partial<StickerAttrs> & { id?: number };
           // normalizeStickerAttrs borne tout : un appel depuis la console ne peut pas injecter
           // une valeur hors limites dans le document.
-          const safe = normalizeStickerAttrs({ ...STICKER_DEFAULTS, ...attrs });
+          const safe = normalizeStickerAttrs({ ...STICKER_DEFAULTS, ...rest, sticker: rest.sticker ?? id });
           return commands.insertContent({ type: this.name, attrs: safe });
         },
 
