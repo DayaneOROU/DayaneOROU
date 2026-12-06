@@ -1,12 +1,12 @@
 "use client";
 
-// AJOUTÉ : tout le fichier. Panneau d'import de Memoji (glisser-déposer + sélecteur).
+// AJOUTÉ : tout le fichier. Modale d'import de Memoji (glisser-déposer + sélecteur).
 //
 // Le travail se fait DANS LE NAVIGATEUR : redimensionnement (520 px de haut max), conversion
 // en WebP qualité 0,92 en gardant la transparence, puis envoi dans le bucket « memoji ».
 // Ordre imposé : d'abord la ligne en base (pour connaître l'id donc le nom NN.webp), ensuite
 // le fichier. Si l'envoi échoue, la ligne créée est supprimée.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 import { createMemojiRow, deleteMemojiRow } from "@/lib/actions/memojis";
@@ -44,6 +44,25 @@ export default function ImportMemojis({ onClose }: { onClose: () => void }) {
   const [dragging, setDragging] = useState(false); // survol de la zone de dépôt
   const [importing, setImporting] = useState(false); // import en cours
   const [summary, setSummary] = useState<string | null>(null); // résumé final
+
+  // --- Fermeture de la modale ----------------------------------------------
+  // Échap ferme, sauf pendant un import (on ne coupe pas un envoi en cours).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !importing) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [importing, onClose]);
+
+  // Le reste de la page ne défile plus pendant que la modale est ouverte.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous; // on rend la main proprement
+    };
+  }, []);
 
   // Ajoute des fichiers à la liste, en refusant ceux qui ne conviennent pas
   const addFiles = useCallback((files: FileList | File[]) => {
@@ -165,105 +184,151 @@ export default function ImportMemojis({ onClose }: { onClose: () => void }) {
     router.refresh(); // la page d'administration recharge la liste
   }, [items, router, toWebp]);
 
+  const pendingCount = items.filter((item) => item.status === "pending").length; // restant à importer
+
   return (
-    <div className="rounded-2xl border border-[#e4dfd2] bg-[#f8f4ea] p-5">
-      {/* Zone de dépôt + sélecteur */}
-      <div
-        onDragOver={(event) => {
-          event.preventDefault(); // indispensable pour autoriser le dépôt
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          addFiles(event.dataTransfer.files);
-        }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
-          dragging ? "border-[#B45309] bg-white" : "border-[#d8d2c4] bg-white/50"
-        }`}
-      >
-        <p className="text-sm text-[#3f3a33]">Glissez vos fichiers ici</p>
-        <p className="text-xs text-[#8a8175]">PNG ou WebP à fond transparent, 2 Mo maximum par fichier</p>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="mt-1 rounded-lg border border-[#e4dfd2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#f2efe6]"
-        >
-          Choisir des fichiers
-        </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/png,image/webp,image/jpeg"
-          multiple
-          onChange={(event) => {
-            if (event.target.files) addFiles(event.target.files);
-            event.target.value = ""; // permet de rechoisir le même fichier
-          }}
-          className="hidden"
-        />
-      </div>
-
-      {/* Aperçus : damier + champ libellé */}
-      {items.length > 0 && (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {items.map((item) => (
-            <li key={item.key} className="rounded-xl border border-[#e4dfd2] bg-white p-2">
-              <div className="relative flex h-24 items-center justify-center rounded-lg" style={CHECKER_STYLE}>
-                {/* Aperçu local du fichier choisi */}
-                <img src={item.previewUrl} alt="" className="max-h-full max-w-full object-contain" />
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.key)}
-                  aria-label="Retirer ce fichier"
-                  className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#6b6558] shadow hover:text-red-600"
-                >
-                  ×
-                </button>
-              </div>
-              <input
-                value={item.label}
-                onChange={(event) =>
-                  setItems((current) =>
-                    current.map((it) => (it.key === item.key ? { ...it, label: event.target.value } : it))
-                  )
-                }
-                disabled={item.status === "done" || item.status === "working"}
-                aria-label="Libellé du Memoji"
-                className="mt-2 w-full rounded-lg border border-[#e4dfd2] px-2 py-1 text-xs text-[#1c1b19] focus:border-[#B45309] focus:outline-none disabled:bg-[#f2efe6]"
-              />
-              {/* État de chaque fichier */}
-              {item.status === "working" && <p className="mt-1 text-[11px] text-[#B45309]">Envoi…</p>}
-              {item.status === "done" && <p className="mt-1 text-[11px] text-emerald-700">Importé ✓</p>}
-              {item.status === "error" && <p className="mt-1 text-[11px] text-red-600">{item.message}</p>}
-              {item.status === "pending" && item.message && (
-                <p className="mt-1 text-[11px] text-amber-700">{item.message}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Résumé + actions */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-[#6b6558]">{summary ?? `${items.filter((i) => i.status === "pending").length} fichier(s) prêt(s)`}</p>
-        <div className="flex items-center gap-2">
+    // --- Le voile sombre ------------------------------------------------------
+    // position fixed : la modale couvre l'écran quel que soit l'endroit d'où elle est ouverte.
+    // Un clic sur le voile ferme (sauf pendant un import).
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1c1b19]/45 p-4 backdrop-blur-sm sm:p-8"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="import-memoji-title"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !importing) onClose(); // clic hors de la carte
+      }}
+    >
+      {/* --- La carte --------------------------------------------------------- */}
+      <div className="my-auto w-full max-w-3xl rounded-2xl border border-[#e4dfd2] bg-[#f8f4ea] shadow-[0_30px_80px_-30px_rgba(28,27,25,0.6)]">
+        {/* En-tête : titre + croix de fermeture */}
+        <div className="flex items-start justify-between gap-4 border-b border-[#e4dfd2] px-5 py-4">
+          <div>
+            <h2 id="import-memoji-title" className="text-lg font-bold text-[#1c1b19]">
+              Importer des Memoji
+            </h2>
+            <p className="mt-0.5 text-xs text-[#8a8175]">
+              PNG ou WebP à fond transparent, 2 Mo maximum par fichier. Hauteur ramenée à 520 px et
+              conversion en WebP.
+            </p>
+          </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg px-3 py-1.5 text-sm text-[#6b6558] hover:bg-[#f2efe6]"
+            onClick={() => !importing && onClose()}
+            disabled={importing}
+            aria-label="Fermer la fenêtre d'import"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e4dfd2] bg-white text-[#6b6558] hover:bg-[#f2efe6] disabled:opacity-40"
           >
-            Fermer
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M2 2l8 8M10 2l-8 8" />
+            </svg>
           </button>
-          <button
-            type="button"
-            onClick={handleImport}
-            disabled={importing || items.every((item) => item.status !== "pending")}
-            className="rounded-lg bg-[#B45309] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#96450a] disabled:opacity-50"
+        </div>
+
+        {/* Corps : dépôt, aperçus */}
+        <div className="max-h-[60vh] overflow-y-auto px-5 py-4">
+          {/* Zone de dépôt + sélecteur */}
+          <div
+            onDragOver={(event) => {
+              event.preventDefault(); // indispensable pour autoriser le dépôt
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              addFiles(event.dataTransfer.files);
+            }}
+            className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+              dragging ? "border-[#B45309] bg-white" : "border-[#d8d2c4] bg-white/60"
+            }`}
           >
-            {importing ? "Import en cours…" : "Importer"}
-          </button>
+            <p className="text-sm text-[#3f3a33]">Glissez vos fichiers ici</p>
+            <p className="text-xs text-[#8a8175]">ou</p>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="mt-1 rounded-lg border border-[#e4dfd2] bg-white px-3 py-1.5 text-xs font-semibold text-[#1c1b19] hover:bg-[#f2efe6]"
+            >
+              Choisir des fichiers
+            </button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/png,image/webp,image/jpeg"
+              multiple
+              onChange={(event) => {
+                if (event.target.files) addFiles(event.target.files);
+                event.target.value = ""; // permet de rechoisir le même fichier
+              }}
+              className="hidden"
+            />
+          </div>
+
+          {/* Aperçus : damier + champ libellé */}
+          {items.length > 0 && (
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {items.map((item) => (
+                <li key={item.key} className="rounded-xl border border-[#e4dfd2] bg-white p-2">
+                  <div className="relative flex h-24 items-center justify-center rounded-lg" style={CHECKER_STYLE}>
+                    {/* Aperçu local du fichier choisi */}
+                    <img src={item.previewUrl} alt="" className="max-h-full max-w-full object-contain" />
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.key)}
+                      aria-label="Retirer ce fichier"
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#6b6558] shadow hover:text-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <input
+                    value={item.label}
+                    onChange={(event) =>
+                      setItems((current) =>
+                        current.map((it) => (it.key === item.key ? { ...it, label: event.target.value } : it))
+                      )
+                    }
+                    disabled={item.status === "done" || item.status === "working"}
+                    aria-label="Libellé du Memoji"
+                    className="mt-2 w-full rounded-lg border border-[#e4dfd2] px-2 py-1 text-xs text-[#1c1b19] focus:border-[#B45309] focus:outline-none disabled:bg-[#f2efe6]"
+                  />
+                  {/* État de chaque fichier */}
+                  {item.status === "working" && <p className="mt-1 text-[11px] text-[#B45309]">Envoi…</p>}
+                  {item.status === "done" && <p className="mt-1 text-[11px] text-emerald-700">Importé ✓</p>}
+                  {item.status === "error" && <p className="mt-1 text-[11px] text-red-600">{item.message}</p>}
+                  {item.status === "pending" && item.message && (
+                    <p className="mt-1 text-[11px] text-amber-700">{item.message}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Pied : résumé + actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e4dfd2] px-5 py-3">
+          <p className="text-xs text-[#6b6558]">
+            {summary ?? (items.length === 0 ? "Aucun fichier choisi" : `${pendingCount} fichier(s) prêt(s)`)}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => !importing && onClose()}
+              disabled={importing}
+              className="rounded-lg px-3 py-1.5 text-sm text-[#6b6558] hover:bg-[#f2efe6] disabled:opacity-40"
+            >
+              Fermer
+            </button>
+            <button
+              type="button"
+              onClick={handleImport}
+              disabled={importing || pendingCount === 0}
+              className="rounded-lg bg-[#B45309] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#96450a] disabled:opacity-50"
+            >
+              {importing ? "Import en cours…" : "Importer"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

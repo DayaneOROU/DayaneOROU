@@ -87,12 +87,8 @@ export default function MemojiAdmin({ memojis, usage }: MemojiAdminProps) {
         </button>
       </div>
 
-      {/* Panneau d'import (glisser-déposer + sélecteur) */}
-      {isImportOpen && (
-        <div className="mb-8">
-          <ImportMemojis onClose={() => setIsImportOpen(false)} />
-        </div>
-      )}
+      {/* Modale d'import : elle se pose par-dessus la page (fond assombri, Échap pour fermer) */}
+      {isImportOpen && <ImportMemojis onClose={() => setIsImportOpen(false)} />}
 
       {/* ── Recherche + onglets ── */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
