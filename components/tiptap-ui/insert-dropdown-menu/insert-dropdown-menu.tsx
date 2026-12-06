@@ -232,13 +232,6 @@ export const InsertDropdownMenu = forwardRef<
     insertDataBlock({ type: "verdict", content: [{ type: "vcCol" }, { type: "vcCol" }, { type: "vcCol" }] })
   }, [insertDataBlock])
 
-  // AJOUTÉ (phase 1) : pose un sticker Memoji avec l'id 1 aux réglages par défaut.
-  // Provisoire : la phase 2 remplace cette entrée par le tiroir de choix.
-  const insertStickerPlaceholder = useCallback(() => {
-    if (!editor) return
-    editor.chain().focus().insertSticker({ sticker: 1 }).run()
-  }, [editor])
-
   // AJOUTÉ : insère un Encart (avec un paragraphe vide dedans) puis place le curseur dedans
   const insertCallout = useCallback(
     (variant: CalloutVariant) => {
@@ -454,13 +447,8 @@ export const InsertDropdownMenu = forwardRef<
                 <span className="tiptap-button-text">Galerie (plusieurs images)</span>
               </Button>
             </DropdownMenuItem>
-            {/* AJOUTÉ (phase 1) : entrée PROVISOIRE du sticker Memoji. Elle pose toujours l'id 1 ;
-                la phase 2 la remplace par le tiroir « Memoji » de la barre d'outils. */}
-            <DropdownMenuItem asChild>
-              <Button type="button" variant="ghost" onClick={insertStickerPlaceholder}>
-                <span className="tiptap-button-text">Sticker Memoji</span>
-              </Button>
-            </DropdownMenuItem>
+            {/* RETIRÉ (phase 2) : l'entrée provisoire « Sticker Memoji » est remplacée par le
+                bouton « Memoji » de la barre d'outils (tiroir ancré en bas de l'éditeur). */}
             {tableActions.map((action) => (
               <DropdownMenuItem key={action.label} asChild>
                 <Button type="button" variant="ghost" disabled={!action.can()} onClick={action.run}>
