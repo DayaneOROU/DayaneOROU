@@ -1,0 +1,56 @@
+▲ Next.js 16.3.2 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 686ms
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ Compiled successfully in 30.2s
+  Running TypeScript ...
+  Finished TypeScript in 72s ...
+  Collecting page data using 14 workers ...
+  Generating static pages using 14 workers (0/12) ...
+Error: Dynamic server usage: Route /dayane/dashboard/blogs couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at du (lib\supabase-server.ts:9:29)
+    at f (lib\actions\blogs.ts:13:26)
+    at l (app\dayane\dashboard\blogs\page.tsx:26:19)
+   7 |
+   8 | export async function createSupabaseServer() {
+>  9 |   const cookieStore = await cookies() // Next.js lit les cookies de la requête entrante
+     |                             ^
+  10 |
+  11 |   return createServerClient(
+  12 |     process.env.NEXT_PUBLIC_SUPABASE_URL!, {
+  description: "Route /dayane/dashboard/blogs couldn't be rendered statically because it used `cookies`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+  Generating static pages using 14 workers (3/12) 
+  Generating static pages using 14 workers (6/12) 
+  Generating static pages using 14 workers (9/12) 
+✓ Generating static pages using 14 workers (12/12) in 27.5s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /dayane
+├ ƒ /dayane/dashboard
+├ ƒ /dayane/dashboard/blogs
+├ ƒ /dayane/dashboard/blogs/[id]
+├ ○ /dayane/dashboard/blogs/add
+├ ƒ /dayane/dashboard/messages
+├ ○ /dayane/dashboard/projects
+├ ○ /dayane/dashboard/stacks
+├ ○ /dayane/reset-password
+└ ○ /simple
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
