@@ -872,3 +872,157 @@
 .journal .tok-kw  { color: var(--j-code-keyword); }  /* mots-clés #8FD3B6 */
 .journal .tok-fn  { color: var(--j-code-function); } /* fonctions #F6B352 */
 .journal .tok-str { color: var(--j-code-string); }   /* chaînes #F4D58D */
+
+/* ============================================================
+   VERSION IMPRIMÉE / PDF (bouton « Télécharger en PDF »)
+   ------------------------------------------------------------------
+   Rien n'est généré côté serveur : on s'appuie sur l'impression du
+   navigateur (« Enregistrer au format PDF »). Tout le travail
+   d'apparence se fait donc ici, et uniquement ici.
+
+   Trois objectifs :
+     1. ne garder que l'article (ni navbar, ni boutons) ;
+     2. garder les couleurs (papier beige, blocs de code sombres) ;
+     3. marquer chaque page du copyright (filigrane + pied de page).
+   ============================================================ */
+
+/* Éléments réservés au papier : invisibles à l'écran. */
+.print-only,
+.print-watermark {
+  display: none;
+}
+
+@media print {
+  /* Marges de page. Chrome, Firefox et Edge les respectent. */
+  @page {
+    margin: 16mm 14mm 18mm;
+  }
+
+  /* Fond blanc : l'encre ne doit pas colorer toute la page, et le beige du site
+     est rappelé par le bandeau de tête si besoin. */
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* La navbar est le seul <header> enfant direct de <body> : l'en-tête de l'article,
+     lui, est imbriqué plus profond et reste donc imprimé. */
+  body > header {
+    display: none !important;
+  }
+
+  /* Tout ce qui est marqué no-print disparaît (bouton de téléchargement, lien retour). */
+  .no-print {
+    display: none !important;
+  }
+
+  /* La page article reprend la largeur du papier. */
+  .journal-page {
+    background: #fff !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+  .journal-page > .mx-auto {
+    max-width: none !important;
+  }
+
+  /* Couleurs fidèles : sans ces deux lignes, les blocs de code sombres sortent
+     en noir sur blanc et les surlignages disparaissent. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* On imprime les éléments réservés au papier. */
+  .print-only {
+    display: block;
+  }
+
+  /* Filigrane : position fixed = répété sur CHAQUE page (Chrome, Firefox, Edge). */
+  .print-watermark {
+    display: block;
+    position: fixed;
+    top: 42%;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    text-align: center;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 54pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #1c1b19;
+    opacity: 0.055; /* présent, mais le texte reste parfaitement lisible */
+    transform: rotate(-26deg);
+    pointer-events: none;
+  }
+
+  /* Bandeau de tête du PDF : auteur, adresse, mention légale. */
+  .print-masthead {
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #d8d2c4;
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+  .print-masthead-owner {
+    font-size: 10pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #1c1b19;
+  }
+  .print-masthead-url {
+    margin-top: 2px;
+    font-size: 9pt;
+    color: #6b6558;
+    word-break: break-all;
+  }
+  .print-masthead-legal {
+    margin-top: 6px;
+    font-size: 8.5pt;
+    color: #6b6558;
+  }
+
+  /* Pied du PDF. */
+  .print-footer {
+    margin-top: 26px;
+    padding-top: 10px;
+    border-top: 1px solid #d8d2c4;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.5;
+    color: #6b6558;
+    text-align: center;
+  }
+
+  /* Aucun bloc coupé en deux par un saut de page. */
+  .journal p,
+  .journal li,
+  .journal pre,
+  .journal table,
+  .journal figure,
+  .journal .callout,
+  .journal .post-it,
+  .journal .verdict,
+  .journal .recap,
+  .journal .key-figures,
+  .journal .gallery,
+  .journal .sticker-anchor,
+  .journal .video-embed {
+    break-inside: avoid;
+    page-break-inside: avoid; /* ancien nom, encore utile à certains moteurs */
+  }
+  .journal h2,
+  .journal h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* Les liens restent lisibles sur papier (adresse en clair après le texte). */
+  .journal a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8.5pt;
+    color: #6b6558;
+    word-break: break-all;
+  }
+}
