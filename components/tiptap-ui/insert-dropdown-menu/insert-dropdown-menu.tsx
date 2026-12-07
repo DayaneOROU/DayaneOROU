@@ -22,7 +22,7 @@ import {
 
 import "@tiptap/extension-table" // charge les types des commandes de tableau (insertTable, addRowAfter…)
 import { insertImageBlock, insertGalleryBlock, type ImageBlockKind } from "@/lib/insert-image-block" // AJOUTÉ : envoi + insertion du bloc
-import { isInNarrowColumn } from "@/components/tiptap-extension/row-extension" // AJOUTÉ (phase 3) : refus dans une colonne de 2 unités
+import { isInNarrowColumn, blockInsertPos } from "@/components/tiptap-extension/row-extension" // AJOUTÉ (phase 3) : refus dans une colonne de 2 unités ; (phase 7) position d'insertion dans une colonne
 import { RowLayoutList } from "@/components/tiptap-ui/row-layout-picker/row-layout-picker" // AJOUTÉ (phase 3) : le choix visuel des dispositions
 import type { CalloutVariant } from "@/components/tiptap-extension/callout-extension" // AJOUTÉ : le type des 4 variantes d'encart
 import { extractYouTubeId } from "@/lib/youtube" // AJOUTÉ : extraction + validation de l'identifiant YouTube
@@ -192,10 +192,14 @@ export const InsertDropdownMenu = forwardRef<
 
   // AJOUTÉ : position du début du bloc de premier niveau qui contient le curseur.
   // On insère les nouveaux blocs LÀ (jamais au milieu d'un paragraphe) : c'est toujours valide.
+  // MODIFIÉ (phase 7) : la position d'insertion suit le CONTENEUR, pas la racine.
+  //   - curseur dans un paragraphe ordinaire -> avant ce paragraphe, à la racine ;
+  //   - curseur DANS UNE COLONNE de rangée  -> avant ce paragraphe, DANS la colonne.
+  // Avant, on prenait toujours la racine : les blocs atterrissaient avant la rangée, et l'on
+  // ne pouvait jamais rien poser dans une colonne. C'est corrigé ici, une fois pour tout le menu.
   const blockStart = useCallback(() => {
     if (!editor) return 0
-    const { $from } = editor.state.selection
-    return $from.depth > 0 ? $from.before(1) : 0
+    return blockInsertPos(editor.state)
   }, [editor])
 
   // AJOUTÉ : place le curseur dans le PREMIER champ du bloc qu'on vient d'insérer à `pos`.

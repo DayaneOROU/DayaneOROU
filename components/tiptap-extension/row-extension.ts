@@ -29,6 +29,47 @@ import { normalizeAlign, normalizeSpan } from "@/lib/row-layouts";
 // ---------------------------------------------------------------- lecture de la sélection
 
 /**
+ * La position où un BLOC peut être posé, vue depuis la sélection.
+ *
+ * C'est la brique qui rend les rangées utilisables : le conteneur de blocs n'est pas toujours
+ * le document. On cherche donc le PREMIER ancêtre qui accepte des blocs — `doc` ou `rowColumn` —
+ * et on renvoie le début du bloc courant dans ce conteneur.
+ *
+ *   - curseur dans un paragraphe ordinaire -> avant ce paragraphe, à la racine ;
+ *   - curseur DANS UNE COLONNE             -> avant ce paragraphe, DANS la colonne.
+ *
+ * Sans cela, « + Insérer » posait tout avant la rangée et l'on ne pouvait jamais rien mettre
+ * dans une colonne (c'était le défaut signalé).
+
+ * @param state état de l'éditeur
+ * @returns la position d'insertion, toujours valide pour un bloc
+ */
+export function blockInsertPos(state: EditorState): number {
+  const { $from } = state.selection;
+  if ($from.depth === 0) return 0; // document vide : on insère au début
+
+  // On remonte la pile : premier ancêtre dont le type est un conteneur de blocs.
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const parent = $from.node(depth - 1); // le parent du nœud de profondeur `depth`
+    if (parent.type.name === "doc" || parent.type.name === "rowColumn") {
+      return $from.before(depth); // début du bloc courant, dans ce conteneur
+    }
+  }
+  return 0; // repli : ne devrait jamais arriver (doc est toujours ancêtre)
+}
+
+/**
+ * La position juste APRÈS le bloc de premier niveau qui contient la sélection, donc à la RACINE.
+ * Sert à insérer une rangée ou un Memoji sans jamais les poser dans une colonne.
+ */
+export function rootInsertPos(state: EditorState): number {
+  const { $from } = state.selection;
+  if ($from.depth === 0) return state.doc.content.size; // sélection hors de tout bloc : fin du document
+  // before(1) + nodeSize = la fin du bloc racine courant (voir sticker-extension.ts)
+  return Math.min($from.before(1) + $from.node(1).nodeSize, state.doc.content.size);
+}
+
+/**
  * Le nœud « rangée » qui contient le curseur, avec sa position absolue.
  * `null` si le curseur n'est pas dans une rangée. Sert aux commandes et aux menus.
  */
@@ -155,9 +196,9 @@ export const Row = Node.create<RowOptions>({
       insertRow:
         (spans = [3, 3]) =>
         ({ state, chain }) => {
-          const { $from } = state.selection;
-          // On insère au niveau de la feuille (jamais au milieu d'un paragraphe).
-          const pos = $from.depth > 0 ? $from.before(1) : 0;
+          // On insère APRÈS le bloc racine courant : jamais dans une colonne (même si le
+          // curseur y est). Une rangée à l'intérieur d'une colonne est interdite.
+          const pos = rootInsertPos(state);
 
           // Une colonne par entrée : chacune démarre avec un paragraphe vide (jamais une colonne morte).
           const columns = spans.map((span) => ({

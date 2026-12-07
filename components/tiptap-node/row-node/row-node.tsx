@@ -145,7 +145,7 @@ export function RowView({ node, editor, getPos, updateAttributes, deleteNode, se
           jamais enregistrés et ne peuvent pas recevoir le curseur. */}
       <div className="row-chrome" contentEditable={false}>
         {/* L'étiquette : elle dit ce qu'est ce bloc et combien il a de colonnes. */}
-        <span className="row-label">
+        <span className="row-label" title="Rangée : cliquez dans une colonne, puis « + Insérer » pour y poser un bloc">
           Rangée · {spans.length} colonne{spans.length > 1 ? "s" : ""}
         </span>
 
@@ -203,6 +203,12 @@ export function RowView({ node, editor, getPos, updateAttributes, deleteNode, se
               {!canAlign && (
                 <p className="row-menu-hint">Rangée pleine largeur : l&apos;alignement n&apos;a pas d&apos;effet.</p>
               )}
+
+              {/* MODE D'EMPLOI (phase 7) : le geste n'était pas devinable, on l'écrit noir sur blanc.
+                  Cette phrase reste toujours visible, dans les deux cas. */}
+              <p className="row-menu-hint row-menu-howto">
+                Cliquez dans une colonne, puis <strong>+ Insérer</strong> pour y poser un bloc.
+              </p>
             </div>
           )}
         </div>

@@ -68,13 +68,7 @@
   outline-color: color-mix(in srgb, currentColor 25%, transparent);
 }
 
-// Une colonne vide affiche une invite discrète — jamais un trou muet.
-.tiptap.ProseMirror .row-columns > [data-span] > p:only-child:empty::before {
-  content: "Écrivez ici ou insérez un bloc…";
-  color: color-mix(in srgb, currentColor 35%, transparent);
-  font-style: italic;
-  pointer-events: none;
-}
+// (l'invite de colonne vide est définie plus bas, avec son cadre)
 
 // La rangée sélectionnée (clic sur son fond) est signalée d'un trait continu.
 .tiptap.ProseMirror [data-row].is-selected > .row-columns > [data-span] {
@@ -261,4 +255,37 @@
   flex-direction: row;
   flex-wrap: wrap;
   max-width: 232px;
+}
+
+// ---------------------------------------------------------------- colonne vide = emplacement
+
+// MODIFIÉ (phase 7) : une colonne vide ne doit pas ressembler à un paragraphe ordinaire, mais à
+// un emplacement à remplir. Le cadre en pointillés et la hauteur minimale le disent d'un coup
+// d'œil, et la phrase indique le geste exact.
+.tiptap.ProseMirror .row-columns > [data-span] > p:only-child:empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px; // une vraie zone, pas une ligne de texte vide
+  margin: 0;
+  border: 1px dashed color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+}
+
+// La phrase d'invite, centrée dans cet emplacement.
+.tiptap.ProseMirror .row-columns > [data-span] > p:only-child:empty::before {
+  content: "Écrivez ici ou insérez un bloc…";
+  padding: 0 8px;
+  color: color-mix(in srgb, currentColor 45%, transparent);
+  font-size: 13px;
+  font-style: italic;
+  text-align: center;
+  pointer-events: none;
+}
+
+// Le mode d'emploi du menu : un peu plus présent que les autres notes, sans crier.
+.row-menu-howto {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  opacity: 0.75;
 }
