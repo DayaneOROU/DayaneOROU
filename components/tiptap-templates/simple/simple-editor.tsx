@@ -163,6 +163,11 @@ import "@/components/tiptap-node/sticker-node/sticker-anchor-node.scss";
 import { MemojiButton } from "@/components/tiptap-ui/memoji-button/memoji-button";
 // (le panneau lui-même est rendu par le formulaire, dans sa colonne de droite)
 
+// AJOUTÉ (phase 2) : le bloc « Rangée » (1 à 3 colonnes sur une grille de 6 unités) et son style.
+// Il remplace l'ancien nœud « twoColumns », qui n'était enregistré nulle part.
+import { Row, RowColumn } from "@/components/tiptap-extension/row-extension";
+import "@/components/tiptap-node/row-node/row-node.scss";
+
 const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
   block: "center",
 };
@@ -451,6 +456,10 @@ export function SimpleEditor({
       VerdictColumn,
       Gallery,
       GalleryImage,
+      // AJOUTÉ (phase 2) : la Rangée. RowColumn vient après Row : les colonnes ne peuvent
+      // exister que dans une rangée (leur contenu est du bloc ordinaire).
+      Row,
+      RowColumn,
       StickerAnchor, // AJOUTÉ : le sticker Memoji (image calculée, jamais stockée)
       Image,
       // RETIRÉ : Typography

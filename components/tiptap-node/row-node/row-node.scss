@@ -1,0 +1,164 @@
+// AJOUTÉ (phase 2) : les styles du bloc « Rangée » dans l'éditeur.
+//
+// ⚠️ Les règles de GRILLE (.row-columns, [data-span], alignements, empilement mobile) sont
+// écrites à l'identique dans styles/journal.css : la page publique et l'éditeur doivent
+// montrer exactement la même chose. Si tu changes une valeur ici, change-la là-bas aussi.
+//
+// Ici on ne trouve que ce qui est PROPRE à l'éditeur : le contour au survol, le fond des
+// colonnes vides et le menu flottant.
+
+// La grille elle-même : 6 unités, quel que soit le nombre de colonnes.
+// (Dans l'éditeur, cette classe est portée par le conteneur de colonnes de la NodeView.)
+.row-columns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr)); // 6 unités égales ; minmax(0,…) évite le débordement
+  gap: 24px; // gouttière identique en horizontal et en vertical
+  align-items: start; // les colonnes ne s'étirent pas : chacune garde sa hauteur réelle
+  margin: 32px 0; // même respiration qu'un bloc de données
+}
+
+// La largeur d'une colonne est décidée par son data-span (2, 3, 4 ou 6 unités).
+.row-columns > [data-span="2"] { grid-column: span 2; }
+.row-columns > [data-span="3"] { grid-column: span 3; }
+.row-columns > [data-span="4"] { grid-column: span 4; }
+.row-columns > [data-span="6"] { grid-column: span 6; }
+
+// ALIGNEMENT : il ne sert que si la somme des unités est inférieure à 6 — c'est-à-dire dans le
+// cas d'une colonne SEULE (2, 3 ou 4 unités). On décale alors la colonne sur la grille de 6.
+//   unités 2 -> gauche : départ 1 | centre : départ 3 | droite : départ 5
+//   unités 3 -> gauche : départ 1 | centre : départ 3 | droite : départ 4
+//   unités 4 -> gauche : départ 1 | centre : départ 2 | droite : départ 3
+[data-row][data-align="center"] .row-columns > [data-span="2"]:only-child { grid-column: 3 / span 2; }
+[data-row][data-align="right"]  .row-columns > [data-span="2"]:only-child { grid-column: 5 / span 2; }
+
+[data-row][data-align="center"] .row-columns > [data-span="3"]:only-child { grid-column: 3 / span 3; }
+[data-row][data-align="right"]  .row-columns > [data-span="3"]:only-child { grid-column: 4 / span 3; }
+
+[data-row][data-align="center"] .row-columns > [data-span="4"]:only-child { grid-column: 2 / span 4; }
+[data-row][data-align="right"]  .row-columns > [data-span="4"]:only-child { grid-column: 3 / span 4; }
+
+// Sous 1024 px (petites tablettes et téléphones), tout s'empile : la grille se réduit à une
+// colonne et chaque bloc reprend toute la largeur. Les décalages d'alignement sont annulés.
+@media (max-width: 1023px) {
+  .row-columns {
+    grid-template-columns: 1fr !important; // une seule colonne, prioritaire sur les data-span
+    gap: 16px; // gouttière plus serrée à l'empilement
+  }
+
+  .row-columns > [data-span] {
+    grid-column: 1 / -1 !important; // chaque colonne occupe la ligne entière
+  }
+}
+
+// ---------------------------------------------------------------- confort d'édition
+
+// Chaque colonne est une zone nettement dessinée : on voit où l'on écrit.
+.tiptap.ProseMirror .row-columns > [data-span] {
+  min-width: 0; // autorise la colonne à rétrécir (sinon un mot long la fait déborder)
+  padding: 4px; // un petit matelas pour ne pas écrire collé au bord
+  border-radius: 8px;
+  outline: 1px dashed transparent; // invisible au repos : le contour n'apparaît qu'au survol
+  outline-offset: 2px;
+  transition: outline-color 120ms ease, background-color 120ms ease;
+}
+
+// Au survol (ou quand une colonne a le focus), le cadre apparaît.
+.tiptap.ProseMirror .row-columns > [data-span]:hover,
+.tiptap.ProseMirror .row-columns > [data-span]:focus-within {
+  outline-color: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+// Une colonne vide affiche une invite discrète — jamais un trou muet.
+.tiptap.ProseMirror .row-columns > [data-span] > p:only-child:empty::before {
+  content: "Écrire ici…";
+  color: color-mix(in srgb, currentColor 35%, transparent);
+  font-style: italic;
+  pointer-events: none;
+}
+
+// La rangée sélectionnée (clic sur son fond) est signalée d'un trait continu.
+.tiptap.ProseMirror [data-row].is-selected > .row-columns > [data-span] {
+  outline-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+// ---------------------------------------------------------------- menu flottant de la rangée
+
+// Le menu se pose DANS le repère de la rangée, en haut à droite de la première colonne.
+// Il ne prend aucune place dans le flux (position absolue) et ne capte pas la frappe.
+.row-menu-anchor {
+  position: absolute;
+  top: -14px; // à cheval sur le bord supérieur de la rangée
+  left: 0;
+  z-index: 20; // au-dessus du texte et des colonnes
+  display: flex;
+  align-items: center;
+}
+
+// Le déclencheur : un petit bouton rond, discret, qui n'apparaît qu'au survol de la rangée.
+.row-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 6px;
+  background: var(--tt-bg-color, #fff);
+  color: inherit;
+  font-size: 12px; // le glyphe « ⠿ » reste lisible même en petit
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0; // caché tant que la rangée n'est pas survolée : l'éditeur reste propre
+  transition: opacity 120ms ease;
+}
+
+// Visible au survol de la rangée, au focus clavier, ou quand le menu est ouvert.
+[data-row]:hover .row-menu-trigger,
+.row-menu-trigger:focus-visible,
+.row-menu-trigger[data-open="true"] {
+  opacity: 1;
+}
+
+// Le panneau lui-même.
+.row-menu-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 232px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 10px;
+  background: var(--tt-bg-color, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); // une ombre douce pour le détacher du papier
+}
+
+// Un titre de section dans le panneau.
+.row-menu-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55; // volontairement effacé : c'est une légende, pas un contenu
+}
+
+// Une rangée d'actions (les trois alignements, puis la suppression).
+.row-menu-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+// Le bouton « Supprimer la rangée » est écarté du reste pour éviter un clic malheureux.
+.row-menu-delete {
+  margin-left: auto;
+}
+
+// Les mini-schémas de disposition sont réutilisés tels quels (voir row-layout-picker.scss),
+// mais dans le panneau ils passent sur une seule ligne qui défile si besoin.
+.row-menu-panel .row-layout-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  max-width: 232px;
+}
