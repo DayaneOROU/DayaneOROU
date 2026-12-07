@@ -1,7 +1,7 @@
 "use client"
 
 // AJOUTÉ : tout le fichier. Bouton « Memoji » de la barre d'outils de l'éditeur.
-// Il n'insère rien lui-même : il ouvre le tiroir (MemojiDrawer), qui choisit et insère.
+// Il n'insère rien lui-même : il ouvre le panneau Memoji de la colonne de droite.
 import { Button } from "@/components/tiptap-ui-primitive/button"
 import { SmileIcon } from "@/components/tiptap-icons/smile-icon"
 

@@ -1,11 +1,12 @@
 "use client"; // formulaire interactif → composant client
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; // redirection / rafraîchissement
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 import { createBlog, updateBlogContent } from "@/lib/actions/blogs";
 import MemojiPicker from "@/components/memoji-picker"; // AJOUTÉ : choix du Memoji d'en-tête
+import MemojiPanel from "@/components/memoji-panel"; // AJOUTÉ : panneau d'insertion des stickers
 import { memojiUrl } from "@/lib/memoji"; // AJOUTÉ : URL publique de l'image
 
 // Forme d'un article existant (type écrit ici pour ne pas dépendre de @/types)
@@ -28,6 +29,14 @@ export default function BlogForm({ blog }: { blog?: BlogData }) {
   const [published, setPublished] = useState(blog?.published ?? false); // brouillon par défaut
   const [headerMemoji, setHeaderMemoji] = useState<number | null>(blog?.header_memoji ?? null); // AJOUTÉ : Memoji d'en-tête
   const [isMemojiPickerOpen, setIsMemojiPickerOpen] = useState(false); // AJOUTÉ : panneau de choix ouvert
+  // AJOUTÉ : le panneau « Memoji » (insertion de stickers) vit dans cette colonne.
+  // Il s'ouvre depuis le bouton de la barre d'outils ou depuis le mini-menu d'un sticker.
+  const [memojiPanel, setMemojiPanel] = useState<{ open: boolean; mode: "insert" | "replace" }>({
+    open: false,
+    mode: "insert",
+  });
+  // AJOUTÉ : l'éditeur nous remet de quoi insérer un Memoji dans la feuille
+  const editorApiRef = useRef<{ insertMemoji: (id: number) => void } | null>(null);
   const [error, setError] = useState<string | null>(null); // erreur éventuelle
   const [saved, setSaved] = useState(false); // message « Enregistré »
   const [loading, setLoading] = useState(false); // anti double clic
@@ -73,7 +82,24 @@ export default function BlogForm({ blog }: { blog?: BlogData }) {
             <p className="px-8 pb-4 text-xs text-neutral-400">Adresse : /blog/{blog.slug}</p>
           )}
           {/* L'éditeur reçoit le HTML de départ et nous renvoie le HTML à chaque frappe */}
-          <SimpleEditor value={blog?.content ?? ""} onChange={setContent} />
+          <SimpleEditor
+            value={blog?.content ?? ""}
+            onChange={setContent}
+            // AJOUTÉ : le bouton « Memoji » de la barre d'outils pilote la colonne de droite
+            memojiPanelOpen={memojiPanel.open}
+            onRequestMemojiPanel={(mode) =>
+              setMemojiPanel((current) =>
+                // un clic sur le bouton quand le panneau est déjà ouvert en insertion le referme
+                current.open && current.mode === mode ? { open: false, mode } : { open: true, mode }
+              )
+            }
+            onCloseMemojiPanel={() => setMemojiPanel({ open: false, mode: "insert" })}
+            // onReady : l'éditeur ne se manipule pas depuis l'extérieur, il nous donne juste
+            // la fonction d'insertion dont la colonne a besoin
+            onReady={(api) => {
+              editorApiRef.current = api;
+            }}
+          />
         </div>
 
         {/* ===== COLONNE DROITE : réglages ===== */}
@@ -89,6 +115,18 @@ export default function BlogForm({ blog }: { blog?: BlogData }) {
               rows={4}
               className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             />
+            {/* AJOUTÉ : la liste complète des Memoji, juste sous le Memoji d'en-tête.
+                Elle s'ouvre avec le bouton « Memoji » de la barre d'outils : plus besoin
+                de défiler jusqu'en bas de la page comme avec l'ancien tiroir. */}
+            {memojiPanel.open && (
+              <div className="mt-2">
+                <MemojiPanel
+                  mode={memojiPanel.mode}
+                  onClose={() => setMemojiPanel({ open: false, mode: "insert" })}
+                  onPick={(id) => editorApiRef.current?.insertMemoji(id)}
+                />
+              </div>
+            )}
           </div>
 
           <div>

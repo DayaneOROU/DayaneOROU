@@ -161,7 +161,7 @@ import "@/components/tiptap-node/sticker-node/sticker-anchor-node.scss";
 
 // AJOUTÉ (phase 2) : le bouton « Memoji » de la barre et le tiroir de la bibliothèque.
 import { MemojiButton } from "@/components/tiptap-ui/memoji-button/memoji-button";
-import MemojiDrawer from "@/components/memoji-drawer";
+// (le panneau lui-même est rendu par le formulaire, dans sa colonne de droite)
 
 const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
   block: "center",
@@ -319,9 +319,23 @@ const MobileToolbarContent = ({ onBack }: { onBack: () => void }) => (
 type SimpleEditorProps = {
   value?: string; // HTML initial (lu une seule fois, au montage)
   onChange?: (html: string) => void; // appelé à chaque modification
+  // AJOUTÉ : le sélecteur de Memoji vit désormais dans la colonne de droite du formulaire
+  // (et non plus dans un tiroir en bas de l'éditeur, qui obligeait à défiler).
+  memojiPanelOpen?: boolean; // état du panneau, pour le bouton « enfoncé »
+  onRequestMemojiPanel?: (mode: "insert" | "replace") => void; // ouverture demandée par l'éditeur
+  onCloseMemojiPanel?: () => void; // fermeture demandée par l'éditeur (après un remplacement)
+  // L'éditeur remet au parent les quelques actions dont la colonne a besoin.
+  onReady?: (api: { insertMemoji: (id: number) => void }) => void;
 };
 
-export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
+export function SimpleEditor({
+  value = "",
+  onChange,
+  memojiPanelOpen = false,
+  onRequestMemojiPanel,
+  onCloseMemojiPanel,
+  onReady,
+}: SimpleEditorProps) {
   const isMobile = useIsBreakpoint();
   const { height } = useWindowSize();
   // MODIFIÉ : "highlighter" retiré des vues possibles
@@ -334,11 +348,9 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     onChangeRef.current = onChange;
   });
 
-  // AJOUTÉ (phase 2) : le tiroir Memoji. Il s'ouvre depuis le bouton de la barre d'outils
-  // ou depuis le mini-menu d'un sticker (« Changer de pose »).
-  const [isMemojiOpen, setIsMemojiOpen] = useState(false);
-  const [memojiMode, setMemojiMode] = useState<"insert" | "replace">("insert");
-  // Position du sticker à modifier en mode « replace » (null = mode insertion)
+  // AJOUTÉ : le tiroir Memoji a été remplacé par un panneau dans la colonne de droite.
+  // On ne garde ici que la position du sticker à modifier (mode « Changer de pose »).
+  // Position du sticker à modifier (null = mode insertion)
   const replacePosRef = useRef<number | null>(null);
 
   // AJOUTÉ : l'éditeur n'existe pas encore quand on définit ses réglages : on y accède par une « boîte » (ref)
@@ -475,24 +487,24 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     editorRef.current = editor;
   }, [editor]);
 
-  // AJOUTÉ (phase 2) : la NodeView d'un sticker appelle ce rappel pour « Changer de pose ».
+  // AJOUTÉ : la NodeView d'un sticker appelle ce rappel pour « Changer de pose ».
   // Le sticker concerné est celui de la sélection courante (l'utilisateur vient de cliquer dessus).
+  // On demande au parent d'ouvrir la colonne en mode « replace ».
   useEffect(() => {
     if (!editor) return;
     editor.storage.stickerAnchor.onRequestPick = () => {
       replacePosRef.current = editor.state.selection.from; // position du sticker sélectionné
-      setMemojiMode("replace");
-      setIsMemojiOpen(true);
+      onRequestMemojiPanel?.("replace");
     };
-  }, [editor]);
+  }, [editor, onRequestMemojiPanel]);
 
-  // AJOUTÉ (phase 2) : choix d'un Memoji dans le tiroir.
-  // - mode « replace » : on change l'id du sticker sélectionné, puis on referme ;
-  // - mode « insert » : on pose un nouveau sticker à la position du curseur, tiroir ouvert.
+  // AJOUTÉ : choix d'un Memoji dans la colonne de droite.
+  // - mode « replace » : on change l'id du sticker sélectionné, puis on referme la colonne ;
+  // - mode « insert » : on pose un nouveau sticker, la colonne reste ouverte pour continuer.
   const handleMemojiPick = useCallback((id: number) => {
     const ed = editorRef.current;
     // --- DIAGNOSTIC TEMPORAIRE ---------------------------------------------
-    debugMemoji("id reçu du tiroir :", id, "| éditeur prêt :", Boolean(ed));
+    debugMemoji("id reçu du sélecteur :", id, "| éditeur prêt :", Boolean(ed));
     if (!ed) {
       debugMemoji("ABANDON : la référence de l'éditeur est vide.");
       return;
@@ -513,7 +525,7 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
       replacePosRef.current = null;
       const replaced = ed.chain().focus().setNodeSelection(pos).updateAttributes("stickerAnchor", { sticker: id }).run();
       debugMemoji("mode « changer de pose » ->", replaced);
-      setIsMemojiOpen(false);
+      onCloseMemojiPanel?.(); // changement de pose terminé : la colonne se referme
       return;
     }
 
@@ -522,18 +534,21 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
     const ok = ed.chain().focus().insertSticker({ sticker: id }).run();
     debugMemoji("insertSticker ->", ok, "(false = rien n'a été inséré)");
     debugMemoji("doc APRÈS :", JSON.stringify(ed.getJSON()));
-  }, []);
+  }, [onCloseMemojiPanel]);
 
-  // AJOUTÉ (phase 2) : ouverture / fermeture du tiroir depuis la barre d'outils.
-  // Fermer le tiroir annule un éventuel « Changer de pose » en attente.
-  // NB : tout se fait ICI, et non dans la fonction de mise à jour de useState (elle doit rester pure).
-  const toggleMemojiDrawer = useCallback(() => {
-    const willOpen = !isMemojiOpen; // état visé
-    replacePosRef.current = null; // ni dans un cas ni dans l'autre : pas de sticker à remplacer
-    if (willOpen) setMemojiMode("insert"); // ouverture normale = insertion d'un nouveau sticker
-    setIsMemojiOpen(willOpen);
-    debugMemoji("tiroir :", willOpen ? "ouvert" : "fermé");
-  }, [isMemojiOpen]);
+  // AJOUTÉ : on remet au parent la seule action dont sa colonne a besoin (insérer un Memoji),
+  // pour qu'il n'ait pas à manipuler l'éditeur lui-même.
+  useEffect(() => {
+    onReady?.({ insertMemoji: (id: number) => handleMemojiPick(id) });
+  }, [handleMemojiPick, onReady]);
+
+  // AJOUTÉ : clic sur le bouton « Memoji » de la barre d'outils.
+  // On annule un éventuel « Changer de pose » en attente, puis on demande la colonne en insertion.
+  const requestMemojiPanel = useCallback(() => {
+    replacePosRef.current = null;
+    onRequestMemojiPanel?.("insert");
+    debugMemoji("panneau Memoji demandé (insertion)");
+  }, [onRequestMemojiPanel]);
 
   const rect = useCursorVisibility({
     editor,
@@ -587,8 +602,8 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
               isSearchAndReplaceOpen={isSearchAndReplaceOpen}
               searchAndReplaceButtonRef={searchAndReplaceButtonRef}
               isMobile={isMobile}
-              onMemojiClick={toggleMemojiDrawer}
-              isMemojiOpen={isMemojiOpen}
+              onMemojiClick={requestMemojiPanel}
+              isMemojiOpen={memojiPanelOpen}
             />
           ) : (
             // MODIFIÉ : plus de prop "type"
@@ -617,17 +632,8 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
           className="simple-editor-content"
         />
 
-        {/* AJOUTÉ (phase 2) : le tiroir Memoji, ancré en bas de l'éditeur (d'où le « relative »
-            sur le conteneur). Il ne bloque pas l'écriture : ce n'est pas une fenêtre modale. */}
-        <MemojiDrawer
-          open={isMemojiOpen}
-          mode={memojiMode}
-          onClose={() => {
-            replacePosRef.current = null;
-            setIsMemojiOpen(false);
-          }}
-          onPick={handleMemojiPick}
-        />
+        {/* RETIRÉ : le tiroir Memoji en bas de l'éditeur. Le sélecteur est désormais dans la
+            colonne de droite du formulaire (MemojiPanel), donc visible sans défiler. */}
       </EditorContext.Provider>
     </div>
   );

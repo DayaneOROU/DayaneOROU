@@ -68,9 +68,9 @@ export default function MemojiPicker({ onPick, activeId = null, className = "", 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {loading && (
           // Squelette : de simples cases, le temps du chargement
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {Array.from({ length: 12 }).map((_, index) => (
-              <div key={index} className="h-20 animate-pulse rounded-lg bg-[#e9e4d8]" />
+          <div className="grid grid-cols-3 gap-2">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-24 animate-pulse rounded-lg bg-[#e9e4d8]" />
             ))}
           </div>
         )}
@@ -95,7 +95,9 @@ export default function MemojiPicker({ onPick, activeId = null, className = "", 
         )}
 
         {!loading && !error && filtered.length > 0 && (
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+          // 3 Memoji par ligne : au-delà, les vignettes deviennent trop petites pour
+          // reconnaître le visage. (Réglage demandé pour cette colonne étroite.)
+          <div className="grid grid-cols-3 gap-2">
             {filtered.map((memoji) => {
               const active = memoji.id === activeId;
               return (
@@ -109,7 +111,7 @@ export default function MemojiPicker({ onPick, activeId = null, className = "", 
                   title={memoji.label} // libellé en info-bulle
                   aria-label={memoji.label}
                   aria-pressed={active}
-                  className={`group flex h-20 items-center justify-center rounded-lg border bg-[#fbf9f3] p-1 transition-colors hover:border-[#B45309] hover:bg-white ${
+                  className={`group flex h-24 items-center justify-center rounded-lg border bg-[#fbf9f3] p-1 transition-colors hover:border-[#B45309] hover:bg-white ${
                     active ? "border-[#B45309] ring-2 ring-[#B45309]/30" : "border-[#e4dfd2]"
                   }`}
                 >
