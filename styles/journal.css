@@ -890,3 +890,102 @@
 .journal .tok-kw  { color: var(--j-code-keyword); }  /* mots-clés #8FD3B6 */
 .journal .tok-fn  { color: var(--j-code-function); } /* fonctions #F6B352 */
 .journal .tok-str { color: var(--j-code-string); }   /* chaînes #F4D58D */
+
+/* ============ RANGÉE (bloc « row », 1 à 3 colonnes sur une grille de 6 unités) ============
+   HTML produit par l'éditeur (voir components/tiptap-extension/row-extension.ts) :
+   <div class="row-columns" data-row="" data-align="center">
+     <div data-span="4">…blocs…</div>
+     <div data-span="2">…blocs…</div>
+   </div>
+   ⚠️ Les règles ci-dessous sont le calque EXACT de components/tiptap-node/row-node/row-node.scss :
+   la page publique et l'éditeur doivent montrer la même chose. Toute modification ici doit être
+   répercutée là-bas (et inversement). */
+
+/* La grille : 6 unités égales. minmax(0, 1fr) autorise une colonne à rétrécir sous son contenu
+   (sans quoi un mot long ou une image déborderait de la grille). */
+.journal .row-columns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;                        /* même gouttière que dans l'éditeur */
+  align-items: start;               /* les colonnes ne s'étirent pas : chacune garde sa hauteur */
+  margin: 32px 0;                   /* même respiration qu'un bloc de données */
+}
+
+/* La largeur d'une colonne est décidée par son data-span (2, 3, 4 ou 6 unités). */
+.journal .row-columns > [data-span="2"] { grid-column: span 2; }
+.journal .row-columns > [data-span="3"] { grid-column: span 3; }
+.journal .row-columns > [data-span="4"] { grid-column: span 4; }
+.journal .row-columns > [data-span="6"] { grid-column: span 6; }
+
+/* Une colonne ne déborde jamais : le contenu long se replie dans sa largeur. */
+.journal .row-columns > [data-span] { min-width: 0; }
+
+/* Les marges internes des blocs sont neutralisées en haut de colonne : sinon deux colonnes
+   côte à côte sembleraient décalées verticalement. */
+.journal .row-columns > [data-span] > :first-child { margin-top: 0; }
+.journal .row-columns > [data-span] > :last-child { margin-bottom: 0; }
+
+/* ALIGNEMENT : il ne s'applique que si la somme des unités est inférieure à 6, c'est-à-dire
+   pour une colonne SEULE (2, 3 ou 4 unités). On décale alors la colonne sur la grille de 6.
+     unités 2 -> centre : départ 3 | droite : départ 5
+     unités 3 -> centre : départ 3 | droite : départ 4
+     unités 4 -> centre : départ 2 | droite : départ 3
+   (à gauche, aucune règle n'est nécessaire : la colonne démarre à 1) */
+.journal [data-row][data-align="center"] [data-span="2"]:only-child { grid-column: 3 / span 2; }
+.journal [data-row][data-align="right"]  [data-span="2"]:only-child { grid-column: 5 / span 2; }
+
+.journal [data-row][data-align="center"] [data-span="3"]:only-child { grid-column: 3 / span 3; }
+.journal [data-row][data-align="right"]  [data-span="3"]:only-child { grid-column: 4 / span 3; }
+
+.journal [data-row][data-align="center"] [data-span="4"]:only-child { grid-column: 2 / span 4; }
+.journal [data-row][data-align="right"]  [data-span="4"]:only-child { grid-column: 3 / span 4; }
+
+/* Sous 1024 px (téléphones et petites tablettes), la grille se réduit à UNE colonne : chaque
+   bloc reprend toute la largeur, dans l'ordre de lecture. Les décalages d'alignement cessent. */
+@media (max-width: 1023px) {
+  .journal .row-columns {
+    grid-template-columns: 1fr !important;  /* prioritaire sur les data-span */
+    gap: 16px;                              /* gouttière plus serrée à l'empilement */
+  }
+
+  .journal .row-columns > [data-span] {
+    grid-column: 1 / -1 !important;         /* chaque colonne occupe la ligne entière */
+  }
+}
+
+/* ============ COMPATIBILITÉ : ancien balisage « two-columns » ============
+   Les articles publiés avant la Rangée peuvent encore contenir :
+   <div class="two-columns" data-ratio="50-50">
+     <div class="two-columns-left">…</div><div class="two-columns-right">…</div>
+   </div>
+   L'éditeur le relit comme une rangée 3 + 3 ; ici, on lui donne la même allure pour que ces
+   articles ne perdent pas leur mise en page en attendant d'être réenregistrés. */
+.journal .two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* deux moitiés égales = 3 + 3 sur la grille de 6 */
+  gap: 24px;
+  align-items: start;
+  margin: 32px 0;
+}
+.journal .two-columns-left,
+.journal .two-columns-right { min-width: 0; }   /* même protection contre le débordement */
+
+@media (max-width: 1023px) {
+  .journal .two-columns { grid-template-columns: 1fr !important; gap: 16px; }
+}
+
+/* ============ MEMOJI DANS UNE COLONNE ============
+   Un sticker posé DANS une colonne suit sa colonne (c'est son conteneur), mais il ne doit pas
+   changer de taille ni sauter quand la disposition change. La largeur de l'image utilise déjà
+   1cqw (= 1 % de la LARGEUR DE LA FEUILLE, et non de la colonne) : les colonnes ne déclarent
+   donc AUCUN container-type, pour que cqw continue de désigner .journal. Voir le contrôle de
+   non-régression dans styles/journal.css § stickers et le rapport de la phase 4. */
+.journal [data-row] .sticker-anchor {
+  /* l'ancre reste un bloc de hauteur 0 : elle ne pousse jamais le texte */
+  height: 0;
+}
+
+.journal [data-row] .sticker-anchor img {
+  /* même taille qu'ailleurs : 1cqw se rapporte à la feuille, jamais à la colonne */
+  max-width: none;
+}
