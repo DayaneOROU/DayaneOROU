@@ -94,7 +94,10 @@
   background: #d97706;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  z-index: 3;
+  // MODIFIÉ : 3 → 30. Les poignées passent AU-DESSUS du mini-menu (z-index 20). Avant, le menu
+  // flottant recouvrait la poignée de rotation et la rendait introuvable : c'est la raison pour
+  // laquelle la rotation ne servait à rien, alors que l'attribut `r` existait déjà.
+  z-index: 30;
 }
 
 // Poignée de rotation : au-dessus du centre de l'image
@@ -102,6 +105,17 @@
   left: calc(var(--x, 70) * 1% + max(calc(var(--w, 18) * 1cqw), 44px) / 2 - 7px);
   top: calc(var(--y, 0) * 1cqw - 22px);
   cursor: grab;
+
+  // AJOUTÉ : petit glyphe « ↻ » pour que la poignée se voie tout de suite.
+  &::after {
+    content: "↻";
+    position: absolute;
+    inset: 0;
+    font-size: 10px;
+    line-height: 10px;
+    text-align: center;
+    color: #fff;
+  }
 }
 
 // Poignée de taille : coin bas-droit de l'image
@@ -116,10 +130,18 @@
 .tiptap.ProseMirror .sticker-menu {
   position: absolute;
   left: calc(var(--x, 70) * 1%);
-  top: calc(var(--y, 0) * 1cqw - 52px); // au-dessus du sticker
+  // MODIFIÉ : le menu est ancré SOUS le haut du sticker puis remonté de sa propre hauteur
+  // (-100%) moins 34 px. Il ne recouvre donc plus ni l'image, ni la poignée de rotation ;
+  // sa hauteur réelle (2 ou 3 lignes) n'a plus besoin d'être devinée.
+  top: calc(var(--y, 0) * 1cqw);
+  transform: translateY(calc(-100% - 34px));
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  // Largeur bornée : le menu se replie sur plusieurs lignes au lieu de s'allonger à l'infini
+  // (et de sortir de l'écran).
+  width: max-content;
+  max-width: 260px;
   padding: 5px;
   border: 1px solid #e4dfd2;
   border-radius: 10px;
@@ -127,6 +149,21 @@
   box-shadow: 0 10px 26px -12px rgba(28, 27, 25, 0.45);
   z-index: 20;
   white-space: nowrap;
+
+  // AJOUTÉ : repli à DEFAULT quand le sticker est près du bord droit — le menu s'aligne alors
+  // sur le bord droit du sticker au lieu de partir vers la droite.
+  &.is-flipped-x {
+    left: auto;
+    right: calc(100% - (var(--x, 70) * 1%) - max(calc(var(--w, 18) * 1cqw), 44px));
+  }
+
+  // AJOUTÉ : repli sous le sticker quand il n'y a pas la place au-dessus (haut de l'écran).
+  // La hauteur de l'image est inconnue en CSS : on l'estime à 1.35 × la largeur (les Memoji
+  // sont un peu plus hauts que larges), plus 18 px de respiration pour ne pas mordre l'image.
+  &.is-below {
+    top: calc(var(--y, 0) * 1cqw + max(calc(var(--w, 18) * 1cqw), 44px) * 1.35 + 18px);
+    transform: none;
+  }
 
   button {
     padding: 5px 9px;
@@ -141,6 +178,14 @@
 
     &:hover {
       background: #f2efe6; // fond papier au survol
+    }
+    // AJOUTÉ : « Rotation 0° » est inerte quand le Memoji est déjà droit.
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+      &:hover {
+        background: transparent;
+      }
     }
     &.is-danger {
       color: #b91c1c; // supprimer, en rouge

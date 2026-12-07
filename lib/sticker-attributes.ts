@@ -10,19 +10,23 @@
 // --- Les bornes, écrites UNE seule fois -------------------------------------
 export const STICKER_LIMITS = {
   sticker: { min: 1, max: 999 }, // id du Memoji : un entier, rien d'autre
-  x: { min: -5, max: 100 }, // position horizontale, en % de la largeur de colonne
+  // MODIFIÉ : x peut désormais sortir de la colonne de texte des deux côtés (gouttières de
+  // l'article) : -40 % à gauche, 140 % à droite. C'est ce qui rend un Memoji déplaçable
+  // jusqu'au bord droit de la feuille au lieu de rester enfermé dans la colonne.
+  x: { min: -40, max: 140 }, // position horizontale, en % de la largeur de colonne
   y: { min: -40, max: 40 }, // décalage vertical, en unités de largeur de colonne (1 unité = 1cqw)
   w: { min: 5, max: 50 }, // largeur, en % de la colonne
   r: { min: -180, max: 180 }, // rotation, en degrés
 } as const;
 
-// x + w ne doit jamais dépasser la colonne de plus de 5 % (un léger débord est voulu)
-const X_PLUS_W_MAX = 105;
+// MODIFIÉ : x + w peut maintenant dépasser largement la colonne (débord dans la gouttière
+// droite), tout en restant borné pour qu'un Memoji ne puisse pas partir à l'infini.
+const X_PLUS_W_MAX = 165;
 
 // --- Le type manipulé partout ---------------------------------------------
 export type StickerAttrs = {
   sticker: number; // id du Memoji (1 à 999) — jamais vérifié contre la bibliothèque
-  x: number; // % de la largeur de colonne, -5 à 100
+  x: number; // % de la largeur de colonne, -40 à 140 (peut sortir dans les gouttières)
   y: number; // unités de largeur de colonne depuis l'ancre, -40 à 40
   w: number; // % de la largeur de colonne, 5 à 50
   r: number; // degrés, -180 à 180
@@ -60,8 +64,19 @@ export function isFlagOn(value: unknown): boolean {
   return value === true || value === "1" || value === "true" || value === 1;
 }
 
+// Ramène un angle quelconque dans [-180, 180] par ENROULEMENT (185° devient -175°).
+// AJOUTÉ : la rotation pouvait être bloquée à 180° ; en enroulant, « ↻ +15° » continue
+// toujours de tourner au lieu de se figer sur la borne.
+export function wrapAngle(value: unknown, fallback = 0): number {
+  const parsed =
+    typeof value === "number" ? value : Number.parseFloat(String(value ?? "").replace(",", "."));
+  if (!Number.isFinite(parsed)) return fallback; // illisible : on ne devine pas
+  // ((a + 180) mod 360 + 360) mod 360 - 180 : le résultat reste dans [-180, 180[
+  return (((parsed + 180) % 360) + 360) % 360 - 180;
+}
+
 // Normalise un jeu d'attributs partiel : c'est LE passage obligé avant écriture.
-// Les règles : bornes de STICKER_LIMITS, puis x + w <= 105.
+// Les règles : bornes de STICKER_LIMITS, puis x + w <= X_PLUS_W_MAX.
 export function normalizeStickerAttrs(partial: Partial<StickerAttrs> = {}): StickerAttrs {
   // Longueur d'abord : elle intervient dans la règle x + w.
   const w = clampNumber(partial.w, STICKER_LIMITS.w.min, STICKER_LIMITS.w.max, STICKER_DEFAULTS.w);
@@ -79,7 +94,7 @@ export function normalizeStickerAttrs(partial: Partial<StickerAttrs> = {}): Stic
     x: Math.max(STICKER_LIMITS.x.min, Math.round(xBounded * 10) / 10), // 1 décimale suffit
     y: Math.round(clampNumber(partial.y, STICKER_LIMITS.y.min, STICKER_LIMITS.y.max, STICKER_DEFAULTS.y) * 10) / 10,
     w: Math.round(w * 10) / 10,
-    r: Math.round(clampNumber(partial.r, STICKER_LIMITS.r.min, STICKER_LIMITS.r.max, STICKER_DEFAULTS.r)),
+    r: Math.round(wrapAngle(partial.r, STICKER_DEFAULTS.r)),
     flip: Boolean(partial.flip),
     hideMobile: Boolean(partial.hideMobile),
     layer: partial.layer === "back" ? "back" : "front",

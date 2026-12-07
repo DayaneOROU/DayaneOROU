@@ -14,6 +14,22 @@
   --color-text-secondary: #918981;
   --color-button: #064e3b;
 
+  /* AJOUTÉ : largeurs de l'article sur ordinateur, partagées par l'ÉDITEUR et la PAGE PUBLIQUE
+     pour qu'un aperçu corresponde exactement au rendu réel. Deux réglages à ajuster ici,
+     et tout le reste suit (une seule ligne à changer pour élargir ou resserrer). */
+  --article-text-w: 760px; /* largeur de la COLONNE DE TEXTE (paragraphes, titres, listes) */
+  --article-wide-w: 980px; /* largeur MAX des blocs visuels (capture, vidéo, galerie, image à légende) */
+  /* Place réellement libre de chaque côté de la colonne (fenêtre moins la marge de page),
+     plafonnée pour ne jamais coller les blocs visuels aux bords de l'écran. */
+  --article-gutter: max(0px, calc(((100vw - var(--article-text-w)) / 2) - 40px));
+  /* Débord du bloc visuel de CHAQUE côté par rapport au texte (960-1000 px au total ici).
+     Il est PLAFONNÉ par la place disponible : sur une fenêtre juste au-dessus du breakpoint md,
+     les blocs ne débordent donc pas de l'écran. */
+  --article-bleed: min(
+    ((var(--article-wide-w) - var(--article-text-w)) / 2),
+    var(--article-gutter)
+  );
+
   --hero-bg: radial-gradient(
     ellipse 50% 55% at 50% 42%,
     #c8c5c0 0%,
@@ -85,6 +101,15 @@
   --sidebar-border: oklch(0.922 0 0);
 
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* AJOUTÉ : sous le breakpoint md, RIEN ne change. Les blocs visuels reprennent la largeur du
+   texte et ne débordent plus : l'affichage mobile et tablette reste celui qui a été validé. */
+@media (max-width: 767.98px) {
+  :root {
+    --article-wide-w: var(--article-text-w);
+    --article-bleed: 0px;
+  }
 }
 
 .dark {

@@ -67,7 +67,11 @@ export default function BlogForm({ blog }: { blog?: BlogData }) {
 
   return (
     // <div> et non <form> : certains boutons de la barre d'outils TipTap pourraient soumettre un formulaire
-    <div className="mx-auto max-w-6xl px-6 pb-16 pt-32">
+    // MODIFIÉ : max-w-6xl → max-w-7xl (1280 px). Sans cela, la colonne de l'éditeur (1fr, la
+    // colonne Memoji fait 320 px) restait à ~752 px et ne pouvait pas afficher une feuille de
+    // --article-text-w (760 px) + ses marges internes. En dessous du breakpoint lg, la grille
+    // reste sur une seule colonne : l'affichage mobile et tablette ne change pas.
+    <div className="mx-auto max-w-7xl px-6 pb-16 pt-32">
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
         {/* ===== COLONNE GAUCHE : la feuille ===== */}
         <div className="editor-sheet rounded-2xl border border-neutral-200 bg-[#EEEDE7] shadow-sm">

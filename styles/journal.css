@@ -1,7 +1,10 @@
 /* ============ CONTENEUR : tout le style vit sous .journal ============ */
 .journal {
   position: relative;               /* repère pour les éléments positionnés dedans */
-  max-width: 700px;                 /* colonne de lecture étroite, comme la maquette */
+  /* MODIFIÉ : la largeur vient de la variable partagée avec l'éditeur (voir app/globals.css).
+     Elle ne s'applique qu'à partir du breakpoint md (valeur en px) : sur mobile, le max-width
+     ne mord pas et la colonne garde exactement 100 % de la place, comme avant. */
+  max-width: var(--article-text-w, 760px);
   margin: 0 auto;                   /* centrée dans la page */
   font-family: var(--font-body), system-ui, sans-serif; /* police du texte (DM Sans via next/font) */
   font-size: 18px;
@@ -10,9 +13,8 @@
   /* AJOUTÉ : la colonne devient un « conteneur de requête ». C'est ce qui donne un sens à
      1cqw (= 1 % de la largeur de la colonne) pour les stickers Memoji. */
   container-type: inline-size;
-  /* AJOUTÉ : un sticker collé au bord ne doit jamais créer de défilement horizontal.
-     « clip » plutôt que « hidden » : aucun conteneur défilant n'est créé. */
-  overflow-x: clip;
+  /* NOTE : le rognage horizontal a été DÉPLACÉ sur .journal-page (plus bas). Sur .journal, il
+     coupait les blocs visuels élargis et les Memoji posés dans la gouttière. */
 }
 
 /* ============ TITRES : manuscrits + soulignement ondulé ============ */
@@ -233,6 +235,28 @@
   background: #F8F4EA;              /* beige papier de la maquette */
   padding: 72px 24px 110px;         /* marges autour de l'article */
   min-height: 100vh;                /* le fond couvre toute la hauteur de l'écran */
+  /* MODIFIÉ : c'est ici (et non plus sur .journal) que se fait le rognage horizontal.
+     Un Memoji ou un bloc large qui déborde de la colonne de texte s'affiche donc au-delà du
+     texte, sans jamais créer de défilement latéral. « clip » et non « hidden » : aucun
+     conteneur défilant n'est créé, donc rien ne bouge au scroll. */
+  overflow-x: clip;
+}
+
+/* ===== BLOCS VISUELS PLUS LARGES QUE LE TEXTE (ordinateur seulement) =====
+   AJOUTÉ : à partir du breakpoint md, la Capture, la Vidéo YouTube, la Galerie et l'Image avec
+   légende dépassent la colonne de texte de --article-bleed de chaque côté (980 px au total).
+   Deux marges négatives symétriques suffisent : la largeur reste « auto », donc le bloc fait
+   exactement 100 % + 2 × débord, et il reste centré sur la colonne sans déplacer le texte.
+   Les marges VERTICALES de chaque bloc sont conservées (seuls left/right changent).
+   --article-bleed vaut 0 sous md et se réduit quand la fenêtre est étroite : rien ne déborde. */
+@media (min-width: 768px) {
+  .journal .browser-shot,
+  .journal figure.captioned-image,
+  .journal .video-embed,
+  .journal .gallery {
+    margin-left: calc(-1 * var(--article-bleed, 0px));
+    margin-right: calc(-1 * var(--article-bleed, 0px));
+  }
 }
 
 /* ===== MEMOJI D'EN-TÊTE (blogs.header_memoji) =====

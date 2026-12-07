@@ -69,18 +69,44 @@ body,
 }
 
 .simple-editor-content {
-  max-width: 648px;
+  /* MODIFIÉ : la feuille prend la largeur du TEXTE plus les deux marges internes, pour que la
+     colonne de texte de l'éditeur fasse EXACTEMENT --article-text-w — la même que sur la page
+     publique. L'aperçu correspond donc au rendu réel (mêmes % pour les Memoji, mêmes retours
+     à la ligne). Valeurs réglables dans app/globals.css. */
+  max-width: calc(var(--article-text-w, 760px) + (2 * var(--editor-pad-x, 3rem)));
   width: 100%;
   margin: 0 auto;
   height: 100%;
   display: flex;
   flex-direction: column;
   flex: 1;
+
+  /* Marge interne horizontale de la feuille, réutilisée dans le calcul ci-dessus. */
+  --editor-pad-x: 3rem;
+  /* Débord des blocs visuels DANS L'ÉDITEUR : borné aux marges internes, pour ne jamais
+     sortir du cadre de la feuille. Sur la page publique, le débord est plus large (980 px). */
+  --article-bleed-local: var(--editor-pad-x);
 }
 
 .simple-editor-content .tiptap.ProseMirror.simple-editor {
   flex: 1;
-  padding: 3rem 3rem 30vh;
+  padding: 3rem var(--editor-pad-x, 3rem) 30vh;
+}
+
+/* AJOUTÉ : à partir de md, les blocs visuels débordent un peu de la colonne de texte, comme
+   sur la page publique (Capture, Vidéo YouTube, Galerie, Image avec légende). Sous md, le
+   débord vaut 0 : l'affichage mobile et tablette de l'éditeur est inchangé. */
+@media (min-width: 768px) {
+  .simple-editor-content .tiptap.ProseMirror {
+    .browser-shot,
+    figure.captioned-image,
+    .video-embed,
+    .gallery {
+      width: calc(100% + (2 * var(--article-bleed-local, 0px)));
+      margin-left: calc(-1 * var(--article-bleed-local, 0px));
+      margin-right: calc(-1 * var(--article-bleed-local, 0px));
+    }
+  }
 }
 
 @media screen and (max-width: 480px) {
@@ -91,7 +117,14 @@ body,
     max-height: calc(100dvh - 1rem);
   }
 
+  /* MODIFIÉ : la marge interne vient maintenant de la variable --editor-pad-x (même valeur
+     qu'avant : 1.5rem sur petit écran), et le débord des blocs visuels repasse à zéro. */
+  .simple-editor-content {
+    --editor-pad-x: 1.5rem;
+    --article-bleed-local: 0px;
+  }
+
   .simple-editor-content .tiptap.ProseMirror.simple-editor {
-    padding: 1rem 1.5rem 30vh;
+    padding: 1rem var(--editor-pad-x, 1.5rem) 30vh;
   }
 }
