@@ -242,9 +242,7 @@
   overflow-x: clip;
 }
 
-/* AJOUTÉ : enveloppe de la page (elle remplace l'ancien max-w-3xl de Tailwind).
-   Sous le seuil de la grille elle vaut 768 px, exactement comme avant ; à partir de 1024 px
-   c'est styles/article-grid.css qui la passe à --article-wide-w (980 px). */
+/* Enveloppe de la page (remplace l'ancien max-w-3xl de Tailwind) */
 .journal-shell {
   width: 100%;
   max-width: 768px;
@@ -252,11 +250,8 @@
   margin-right: auto;
 }
 
-/* ===== BLOCS VISUELS PLUS LARGES QUE LE TEXTE =====
-   RETIRÉ : les marges négatives ajoutées à l'étape précédente. Avec la grille (à partir de
-   1024 px), ces blocs prennent leur largeur par le nombre de colonnes (data-span), plus aucune
-   marge négative n'est nécessaire — et elle serait fausse dans une grille.
-   Toute la grille vit dans styles/article-grid.css. */
+/* ===== BLOCS VISUELS =====
+   Tous les blocs prennent la largeur disponible par défaut. */
 
 /* ===== MEMOJI D'EN-TÊTE (blogs.header_memoji) =====
    Posé à droite de la ligne de date, dans le flux : il ne recouvre jamais le titre.

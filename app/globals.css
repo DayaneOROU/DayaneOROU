@@ -14,12 +14,9 @@
   --color-text-secondary: #918981;
   --color-button: #064e3b;
 
-  /* AJOUTÉ : les deux largeurs de référence de l'article, partagées par l'ÉDITEUR et la PAGE
-     PUBLIQUE (une seule ligne à changer pour élargir ou resserrer tout l'affichage desktop).
-     --article-wide-w est la largeur TOTALE de la grille à 3 colonnes (styles/article-grid.css) ;
-     --article-text-w reste la colonne de référence des Memoji et de la page sous 1024 px. */
-  --article-text-w: 760px; /* largeur de la colonne de référence (Memoji, texte sous le seuil) */
-  --article-wide-w: 980px; /* largeur totale de la grille à 3 colonnes visibles */
+  /* Largeurs de référence de l'article, partagées par l'ÉDITEUR et la PAGE PUBLIQUE */
+  --article-text-w: 760px; /* largeur de la colonne de référence (Memoji, texte) */
+  --article-wide-w: 980px; /* largeur maximale de l'article (réservé pour usage futur) */
 
   --hero-bg: radial-gradient(
     ellipse 50% 55% at 50% 42%,

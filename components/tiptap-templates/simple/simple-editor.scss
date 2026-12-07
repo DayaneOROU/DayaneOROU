@@ -69,10 +69,8 @@ body,
 }
 
 .simple-editor-content {
-  /* Base (sous le seuil de la grille) : la feuille prend la largeur du TEXTE plus les deux
-     marges internes, pour que la colonne de l'éditeur fasse EXACTEMENT --article-text-w —
-     la même que sur la page publique. À partir de 1024 px, c'est styles/article-grid.css qui
-     élargit la feuille à --article-wide-w (la largeur de la grille). */
+  /* La feuille prend la largeur du TEXTE plus les deux marges internes, pour que la colonne
+     de l'éditeur fasse EXACTEMENT --article-text-w — la même que sur la page publique. */
   max-width: calc(var(--article-text-w, 760px) + (2 * var(--editor-pad-x, 3rem)));
   width: 100%;
   margin: 0 auto;
@@ -89,9 +87,6 @@ body,
   flex: 1;
   padding: 3rem var(--editor-pad-x, 3rem) 30vh;
 }
-
-/* RETIRÉ : les règles de débordement (marges négatives) des blocs visuels. Depuis la grille,
-   ces blocs prennent leur largeur par le nombre de colonnes : voir styles/article-grid.css. */
 
 @media screen and (max-width: 480px) {
   .simple-editor-search-and-replace {

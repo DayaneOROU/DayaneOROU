@@ -7,9 +7,6 @@ import { getBlogBySlug } from "@/lib/actions/blogs";
 import { toPublicHtml } from "@/lib/journal-html"; // AJOUTÉ : préparation du HTML (nettoyage + lecteurs vidéo)
 import { memojiUrl } from "@/lib/memoji"; // AJOUTÉ : URL du Memoji d'en-tête
 import "@/styles/journal.css";
-// AJOUTÉ : la grille des articles (seuil 1024 px). Importée APRÈS journal.css pour que ses
-// largeurs de grille prennent le pas.
-import "@/styles/article-grid.css";
 
 // Les polices attendues par journal.css : manuscrite, corps de texte, mono
 const caveat = Caveat({
@@ -75,9 +72,7 @@ export default async function BlogArticlePage({
       className={`journal-page ${caveat.variable} ${dmSans.variable} ${dmMono.variable}`}
       style={{ ["--font-title" as string]: "var(--font-bebas), sans-serif" }}
     >
-      {/* MODIFIÉ : .journal-shell remplace l'ancien max-w-3xl. Sous le seuil de la grille elle
-          vaut 768 px (identique à avant) ; à partir de 1024 px, styles/article-grid.css
-          l'élargit à --article-wide-w pour laisser respirer la grille à 3 colonnes. */}
+      {/* .journal-shell : enveloppe de l'article avec largeur max adaptative */}
       <div className="journal-shell">
         {/* ── Retour ── */}
         <Link

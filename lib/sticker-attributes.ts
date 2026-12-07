@@ -132,10 +132,9 @@ export function stickerDataAttrs(attrs: StickerAttrs): Record<string, string> {
   if (normalized.flip) out["data-flip"] = "1";
   if (normalized.hideMobile) out["data-hide-mobile"] = "1";
   if (normalized.layer === "back") out["data-layer"] = "back";
-  // AJOUTÉ : « data-gutter » signale un Memoji qui SORT de la colonne de texte (posé dans la
-  // gouttière, possible seulement depuis que la grille existe). Le CSS s'en sert pour le cacher
-  // sous le seuil de la grille (styles/article-grid.css) : sans place, mieux vaut pas de Memoji
-  // qu'un Memoji coupé en deux.
+  // « data-gutter » signale un Memoji qui SORT de la colonne de texte (posé dans la gouttière).
+  // Le CSS s'en sert pour le cacher sur mobile : sans place, mieux vaut pas de Memoji qu'un
+  // Memoji coupé en deux.
   if (normalized.x + normalized.w > 100.5) out["data-gutter"] = "1";
   return out;
 }

@@ -159,13 +159,6 @@ import "@/components/tiptap-node/gallery-node/gallery-node.scss";
 import { StickerAnchor } from "@/components/tiptap-extension/sticker-extension";
 import "@/components/tiptap-node/sticker-node/sticker-anchor-node.scss";
 
-// AJOUTÉ : la GRILLE DES ARTICLES. L'extension ajoute les attributs span/pos à tous les blocs
-// listés dans lib/block-spans.ts, et la feuille partagée (importée en dernier) porte toutes les
-// règles de la grille — les mêmes que la page publique.
-import { ArticleGrid } from "@/components/tiptap-extension/article-grid-extension";
-import { GridMenu } from "@/components/tiptap-ui/grid-menu/grid-menu";
-import "@/styles/article-grid.css";
-
 // AJOUTÉ (phase 2) : le bouton « Memoji » de la barre et le tiroir de la bibliothèque.
 import { MemojiButton } from "@/components/tiptap-ui/memoji-button/memoji-button";
 // (le panneau lui-même est rendu par le formulaire, dans sa colonne de droite)
@@ -459,7 +452,6 @@ export function SimpleEditor({
       Gallery,
       GalleryImage,
       StickerAnchor, // AJOUTÉ : le sticker Memoji (image calculée, jamais stockée)
-      ArticleGrid, // AJOUTÉ : la grille des articles (attributs span / pos sur les blocs)
       Image,
       // RETIRÉ : Typography
       Superscript,
@@ -613,10 +605,6 @@ export function SimpleEditor({
           role="presentation"
           className="simple-editor-content"
         />
-
-        {/* AJOUTÉ : le menu « Largeur / Position » du bloc cliqué (grille des articles).
-            Il s'affiche au clic dans un bloc et ne remplace AUCUN contrôle existant. */}
-        <GridMenu editor={editor} />
 
         {/* RETIRÉ : le tiroir Memoji en bas de l'éditeur. Le sélecteur est désormais dans la
             colonne de droite du formulaire (MemojiPanel), donc visible sans défiler. */}
