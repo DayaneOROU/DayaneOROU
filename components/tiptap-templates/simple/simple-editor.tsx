@@ -167,13 +167,6 @@ const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
   block: "center",
 };
 
-// ⚠️ DIAGNOSTIC TEMPORAIRE (à supprimer une fois le bug du sticker confirmé) :
-// passez à false pour couper les traces, ou supprimez ces deux lignes et les appels.
-const DEBUG_MEMOJI = true;
-const debugMemoji = (...args: unknown[]) => {
-  if (DEBUG_MEMOJI) console.log("[memoji]", ...args);
-};
-
 // AJOUTÉ : bouton « Surligner » à une seule couleur.
 // Il applique une balise <mark> SANS couleur : c'est notre CSS (variable --j-mark du thème) qui la peindra.
 const HighlightToggleButton = () => {
@@ -503,37 +496,19 @@ export function SimpleEditor({
   // - mode « insert » : on pose un nouveau sticker, la colonne reste ouverte pour continuer.
   const handleMemojiPick = useCallback((id: number) => {
     const ed = editorRef.current;
-    // --- DIAGNOSTIC TEMPORAIRE ---------------------------------------------
-    debugMemoji("id reçu du sélecteur :", id, "| éditeur prêt :", Boolean(ed));
-    if (!ed) {
-      debugMemoji("ABANDON : la référence de l'éditeur est vide.");
-      return;
-    }
-    const selection = ed.state.selection;
-    debugMemoji(
-      "sélection :",
-      selection.constructor.name, // TextSelection / NodeSelection / GapCursor / AllSelection
-      "| from :", selection.from,
-      "| to :", selection.to,
-      "| ancêtre :", selection.$from.depth >= 1 ? selection.$from.node(1).type.name : "(doc)"
-    );
-    debugMemoji("doc AVANT :", JSON.stringify(ed.getJSON()));
-    // -----------------------------------------------------------------------
+    if (!ed) return; // éditeur pas encore prêt : rien à faire
 
     if (replacePosRef.current !== null) {
       const pos = replacePosRef.current;
       replacePosRef.current = null;
-      const replaced = ed.chain().focus().setNodeSelection(pos).updateAttributes("stickerAnchor", { sticker: id }).run();
-      debugMemoji("mode « changer de pose » ->", replaced);
+      ed.chain().focus().setNodeSelection(pos).updateAttributes("stickerAnchor", { sticker: id }).run();
       onCloseMemojiPanel?.(); // changement de pose terminé : la colonne se referme
       return;
     }
 
     // La commande vise une position TOUJOURS valide (après le bloc courant, sinon fin du document)
-    // et sélectionne le sticker inséré : la valeur renvoyée dit si l'insertion a eu lieu.
-    const ok = ed.chain().focus().insertSticker({ sticker: id }).run();
-    debugMemoji("insertSticker ->", ok, "(false = rien n'a été inséré)");
-    debugMemoji("doc APRÈS :", JSON.stringify(ed.getJSON()));
+    // et sélectionne le sticker inséré.
+    ed.chain().focus().insertSticker({ sticker: id }).run();
   }, [onCloseMemojiPanel]);
 
   // AJOUTÉ : on remet au parent la seule action dont sa colonne a besoin (insérer un Memoji),
@@ -547,7 +522,6 @@ export function SimpleEditor({
   const requestMemojiPanel = useCallback(() => {
     replacePosRef.current = null;
     onRequestMemojiPanel?.("insert");
-    debugMemoji("panneau Memoji demandé (insertion)");
   }, [onRequestMemojiPanel]);
 
   const rect = useCursorVisibility({
