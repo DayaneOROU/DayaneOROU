@@ -873,17 +873,20 @@
 .journal .tok-fn  { color: var(--j-code-function); } /* fonctions #F6B352 */
 .journal .tok-str { color: var(--j-code-string); }   /* chaînes #F4D58D */
 
+
 /* ============================================================
    VERSION IMPRIMÉE / PDF (bouton « Télécharger en PDF »)
    ------------------------------------------------------------------
    Rien n'est généré côté serveur : on s'appuie sur l'impression du
    navigateur (« Enregistrer au format PDF »). Tout le travail
-   d'apparence se fait donc ici, et uniquement ici.
+   d'apparence se fait donc ici.
 
-   Trois objectifs :
-     1. ne garder que l'article (ni navbar, ni boutons) ;
-     2. garder les couleurs (papier beige, blocs de code sombres) ;
-     3. marquer chaque page du copyright (filigrane + pied de page).
+   Ce qui rend un PDF propre, dans l'ordre d'importance :
+     1. une longueur de ligne lisible (jamais toute la largeur A4) ;
+     2. aucune ombre ni inclinaison : le papier ne sait pas les rendre ;
+     3. aucun code coupé à droite (il est renvoyé à la ligne) ;
+     4. un en-tête compact, un filigrane discret ;
+     5. des sauts de page qui ne tranchent pas un bloc en deux.
    ============================================================ */
 
 /* Éléments réservés au papier : invisibles à l'écran. */
@@ -893,136 +896,178 @@
 }
 
 @media print {
-  /* Marges de page. Chrome, Firefox et Edge les respectent. */
+  /* Page A4, marges franches. */
   @page {
-    margin: 16mm 14mm 18mm;
+    size: A4;
+    margin: 16mm 15mm 18mm;
   }
 
-  /* Fond blanc : l'encre ne doit pas colorer toute la page, et le beige du site
-     est rappelé par le bandeau de tête si besoin. */
   html,
   body {
     background: #fff !important;
   }
 
-  /* La navbar est le seul <header> enfant direct de <body> : l'en-tête de l'article,
-     lui, est imbriqué plus profond et reste donc imprimé. */
-  body > header {
-    display: none !important;
-  }
-
-  /* Tout ce qui est marqué no-print disparaît (bouton de téléchargement, lien retour). */
+  /* Tout l'habillage du site disparaît (la navbar est le seul <header> enfant de <body>). */
+  body > header,
   .no-print {
     display: none !important;
   }
 
-  /* La page article reprend la largeur du papier. */
+  /* Couleurs fidèles : sans ces deux lignes, les blocs de code sombres sortent en noir
+     sur blanc et les surlignages disparaissent. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* --- Colonne de lecture ------------------------------------------------
+     On GARDE une largeur limitée (≈ 630 px) : le texte court sur ~75 caractères
+     au lieu de traverser les 18 cm de la page, ce qui est illisible. */
   .journal-page {
     background: #fff !important;
     padding: 0 !important;
     min-height: 0 !important;
   }
   .journal-page > .mx-auto {
+    max-width: 168mm !important; /* ≈ largeur de la colonne à l'écran */
+    margin: 0 auto !important;
+  }
+
+  /* --- En-tête de l'article : compact ------------------------------------ */
+  .journal-page > .mx-auto > header {
+    margin-top: 0 !important;
+    margin-bottom: 8mm !important;
+  }
+  .journal-page > .mx-auto > header h1 {
+    margin-top: 2mm !important;
+    font-size: 21pt !important;
+    line-height: 1.15 !important;
+  }
+  /* Le Memoji d'en-tête reste, mais en petit format. */
+  .header-memoji {
+    width: 17mm !important;
+    margin-top: 0 !important;
+    transform: none !important;
+  }
+
+  /* --- On retire tout ce que le papier rend mal ------------------------- */
+  .journal,
+  .journal * {
+    box-shadow: none !important; /* une ombre devient un pâté gris */
+  }
+  .journal .browser-shot,
+  .journal figure.captioned-image,
+  .journal .post-it,
+  .header-memoji {
+    transform: none !important; /* pas d'inclinaison « posée » sur du papier */
+  }
+  /* L'ancre des stickers ne doit plus être rognée par le clip de l'écran. */
+  .journal {
     max-width: none !important;
+    overflow: visible !important;
+    font-size: 10.5pt;
+    line-height: 1.65;
   }
 
-  /* Couleurs fidèles : sans ces deux lignes, les blocs de code sombres sortent
-     en noir sur blanc et les surlignages disparaissent. */
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+  /* --- Code : jamais coupé à droite ------------------------------------- */
+  .journal pre {
+    overflow: visible !important;
+    white-space: pre-wrap !important; /* les longues lignes reviennent à la ligne */
+    word-break: break-word;
+    font-size: 8.5pt;
+    line-height: 1.45;
+    padding: 8px 10px;
   }
-
-  /* On imprime les éléments réservés au papier. */
-  .print-only {
-    display: block;
-  }
-
-  /* Filigrane : position fixed = répété sur CHAQUE page (Chrome, Firefox, Edge). */
-  .print-watermark {
-    display: block;
-    position: fixed;
-    top: 42%;
-    left: 0;
-    right: 0;
-    z-index: 0;
-    text-align: center;
-    font-family: var(--font-body), system-ui, sans-serif;
-    font-size: 54pt;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #1c1b19;
-    opacity: 0.055; /* présent, mais le texte reste parfaitement lisible */
-    transform: rotate(-26deg);
-    pointer-events: none;
-  }
-
-  /* Bandeau de tête du PDF : auteur, adresse, mention légale. */
-  .print-masthead {
-    margin-bottom: 18px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #d8d2c4;
-    font-family: var(--font-body), system-ui, sans-serif;
-  }
-  .print-masthead-owner {
-    font-size: 10pt;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #1c1b19;
-  }
-  .print-masthead-url {
-    margin-top: 2px;
+  .journal table {
     font-size: 9pt;
-    color: #6b6558;
-    word-break: break-all;
-  }
-  .print-masthead-legal {
-    margin-top: 6px;
-    font-size: 8.5pt;
-    color: #6b6558;
   }
 
-  /* Pied du PDF. */
-  .print-footer {
-    margin-top: 26px;
-    padding-top: 10px;
-    border-top: 1px solid #d8d2c4;
-    font-family: var(--font-body), system-ui, sans-serif;
-    font-size: 8.5pt;
-    line-height: 1.5;
-    color: #6b6558;
-    text-align: center;
-  }
-
-  /* Aucun bloc coupé en deux par un saut de page. */
-  .journal p,
-  .journal li,
+  /* --- Sauts de page ---------------------------------------------------- */
+  .journal figure,
   .journal pre,
   .journal table,
-  .journal figure,
   .journal .callout,
   .journal .post-it,
   .journal .verdict,
   .journal .recap,
   .journal .key-figures,
   .journal .gallery,
+  .journal .terminal,
+  .journal .project-links,
   .journal .sticker-anchor,
   .journal .video-embed {
     break-inside: avoid;
-    page-break-inside: avoid; /* ancien nom, encore utile à certains moteurs */
+    page-break-inside: avoid; /* ancien nom, encore lu par certains moteurs */
   }
+  /* Les paragraphes, eux, PEUVENT être coupés : éviter la coupure laisserait
+     des trous blancs en fin de page sur un texte long. */
   .journal h2,
   .journal h3 {
     break-after: avoid;
     page-break-after: avoid;
   }
 
-  /* Les liens restent lisibles sur papier (adresse en clair après le texte). */
-  .journal a[href^="http"]::after {
-    content: " (" attr(href) ")";
+  /* --- Bas de page ------------------------------------------------------ */
+  .journal-page > .mx-auto > footer {
+    margin-top: 10mm !important;
+    padding-top: 5mm !important;
+  }
+
+  /* --- Filigrane : présent, mais qui ne gêne pas la lecture ------------- */
+  .print-only {
+    display: block;
+  }
+  .print-watermark {
+    display: block;
+    position: fixed; /* répété sur chaque page (Chrome, Firefox, Edge) */
+    top: 46%;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    text-align: center;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 26pt; /* discret : c'est un rappel, pas un mur */
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: #1c1b19;
+    opacity: 0.045;
+    transform: rotate(-18deg);
+    pointer-events: none;
+  }
+
+  /* --- Bandeau de tête et pied du PDF ---------------------------------- */
+  .print-masthead {
+    margin-bottom: 6mm;
+    padding-bottom: 3mm;
+    border-bottom: 1px solid #d8d2c4;
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+  .print-masthead-owner {
     font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #1c1b19;
+  }
+  .print-masthead-url {
+    margin-top: 1mm;
+    font-size: 8pt;
     color: #6b6558;
     word-break: break-all;
+  }
+  .print-masthead-legal {
+    margin-top: 2mm;
+    font-size: 7.5pt;
+    color: #6b6558;
+  }
+  .print-footer {
+    margin-top: 8mm;
+    padding-top: 3mm;
+    border-top: 1px solid #d8d2c4;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 7.5pt;
+    line-height: 1.5;
+    color: #6b6558;
+    text-align: center;
   }
 }
