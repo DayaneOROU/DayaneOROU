@@ -187,6 +187,8 @@ export const Row = Node.create<RowOptions>({
           const { node: rowNode, pos: rowPos } = found;
 
           // 1. On lit le contenu de chaque colonne actuelle (une liste de blocs par colonne).
+          //    Les blocs sont repris TELS QUELS : un Memoji garde tous ses attributs, et un
+          //    Memoji posé hors des colonnes n'est jamais concerné par ce remplacement.
           const oldColumns: PMNode[][] = [];
           rowNode.forEach((column) => {
             const blocks: PMNode[] = [];
@@ -264,18 +266,43 @@ export const Row = Node.create<RowOptions>({
   addProseMirrorPlugins() {
     return [
       new Plugin({
-        // GARDE-FOU : une rangée ne peut pas être posée DANS une colonne (pas d'imbrication).
-        // On refuse la transaction fautive plutôt que de supprimer du contenu après coup.
+        // GARDE-FOU, deux règles dans la même transaction :
+        //   1. une rangée ne peut pas être posée DANS une colonne (pas d'imbrication) ;
+        //   2. un Memoji (stickerAnchor) ne peut pas être posé DANS une colonne (phase 5).
+        // On refuse la transaction fautive plutôt que de supprimer du contenu après coup :
+        // le glisser-déposer échoue donc proprement et le nœud revient à sa place d'origine.
         filterTransaction: (transaction, state) => {
           if (!transaction.docChanged) return true; // rien n'est déplacé : on laisse passer
-          const before = countNestedRows(state.doc);
-          const after = countNestedRows(transaction.doc);
-          return after <= before; // on n'accepte jamais une imbrication supplémentaire
+
+          // Règle 1 : aucune rangée imbriquée en plus.
+          if (countNestedRows(transaction.doc) > countNestedRows(state.doc)) return false;
+
+          // Règle 2 (phase 5) : aucun Memoji glissé dans une colonne en plus.
+          // La comparaison AVANT/APRÈS est essentielle : un document ancien qui contiendrait
+          // déjà un sticker dans une colonne reste éditable, il n'est pas bloqué en bloc.
+          if (countStickersInColumns(transaction.doc) > countStickersInColumns(state.doc)) return false;
+
+          return true; // transaction saine
         },
       }),
     ];
   },
 });
+
+/**
+ * Compte les Memoji dont le parent est une colonne — donc placés DANS une rangée (interdit).
+ * Un Memoji reste un bloc de la feuille : il se pose entre deux blocs racine, jamais dans une
+ * colonne où sa géométrie (1 % de la largeur, 1cqw) n'aurait plus de sens.
+ */
+function countStickersInColumns(doc: PMNode): number {
+  let count = 0;
+  doc.descendants((node, pos) => {
+    if (node.type.name !== "stickerAnchor") return true; // on continue le parcours
+    if (doc.resolve(pos).parent.type.name === "rowColumn") count++; // Memoji dans une colonne
+    return true;
+  });
+  return count;
+}
 
 /** Compte les rangées dont le parent est une colonne (donc imbriquées : interdit). */
 function countNestedRows(doc: PMNode): number {

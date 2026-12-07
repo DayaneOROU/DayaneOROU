@@ -112,17 +112,19 @@ export const StickerAnchor = Node.create<Record<string, never>, StickerStorage>(
           const node = nodeType.create(safe);
 
           // --- 1. Position d'insertion -------------------------------------
-          // « $from.after(1) » = la position juste APRÈS le bloc de premier niveau qui contient
-          // la sélection (paragraphe, tableau, image…). C'est toujours une position valide
-          // entre deux blocs, même si la sélection est un NodeSelection ou un GapCursor.
+          // Le Memoji est un bloc de la FEUILLE : il ne va JAMAIS dans une rangée.
+          // On vise donc toujours la position juste APRÈS le bloc de PREMIER NIVEAU (profondeur 1)
+          // qui contient la sélection :
+          //   - curseur dans un paragraphe ordinaire -> juste après ce paragraphe ;
+          //   - curseur DANS UNE COLONNE de rangée   -> juste après la RANGÉE entière, à la racine.
+          // C'est exactement le comportement voulu par la phase 5 : la colonne est en profondeur 2,
+          // la rangée en profondeur 1, donc en prenant la profondeur 1 on sort de la grille.
+          // Aucun message n'est affiché : le Memoji se pose simplement après la rangée.
           const { $from } = state.selection;
           let pos = state.doc.content.size; // repli : fin du document (curseur jamais posé, doc vide)
           if ($from.depth >= 1) {
-            try {
-              pos = $from.after(1); // après le bloc courant
-            } catch {
-              pos = state.doc.content.size; // sélection en bord de document : on prend la fin
-            }
+            // before(1) + nodeSize = la fin du bloc de premier niveau, sans dépendre d'un try/catch.
+            pos = $from.before(1) + $from.node(1).nodeSize;
           }
           pos = Math.max(0, Math.min(pos, state.doc.content.size)); // jamais hors bornes
 
