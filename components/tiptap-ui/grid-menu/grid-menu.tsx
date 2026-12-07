@@ -9,19 +9,50 @@
 // Le bloc cliqué est retrouvé à partir de la position du clic (posAtCoords) puis remonté au
 // premier niveau du document : c'est ce nœud-là (un enfant direct de la racine) qui est réglé.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
-import { BLOCK_GRID, effectiveGrid, gridColumnStart, gridRuleFor, type BlockPos, type BlockSpan } from "@/lib/block-spans";
+import {
+  BLOCK_GRID,
+  GRID_UNITS,
+  effectiveGrid,
+  gridColumnStart,
+  gridRuleFor,
+  spanUnits,
+  type BlockGridRule,
+  type BlockPos,
+  type BlockSpan,
+} from "@/lib/block-spans";
 import "@/components/tiptap-ui/grid-menu/grid-menu.scss";
+
+// Le seuil d'activation de la grille (miroir du @media de styles/article-grid.css) : sert
+// uniquement à PRÉVENIR l'auteur quand la fenêtre est trop étroite pour que la grille s'active.
+const GRID_MIN_WIDTH = 1024;
 
 // Ce qu'on retient du bloc cliqué
 type Target = {
   pos: number; // position du bloc dans le document (pour setNodeMarkup)
   name: string; // nom du type de nœud
+  rule: BlockGridRule; // les largeurs autorisées et les défauts de son type
   span: BlockSpan; // largeur effective actuelle
   place: BlockPos; // position effective actuelle
   blockedStarts: number[]; // colonnes de départ déjà occupées par un voisin de la même rangée
+  // AJOUTÉ : voisin direct (au-dessus ou en dessous) qui est déjà placé sur le côté, et la place
+  // qu'il laisse libre. C'est ce qui permet de proposer « Mettre à côté » en un clic.
+  neighbour: { label: string; span: BlockSpan; place: BlockPos } | null;
+  besideFix: { span: BlockSpan; pos: BlockPos; label: string } | null;
   rect: { left: number; top: number; right: number; bottom: number; width: number; height: number };
 };
+
+// Place libre (en unités de grille) à côté d'un voisin déjà placé sur le côté.
+// 0 quand le voisin est centré : la place restante est coupée en deux, donc inutilisable.
+function freeUnitsBeside(span: BlockSpan, place: BlockPos): number {
+  const start = gridColumnStart(span, place);
+  if (start === null) return 0;
+  const units = spanUnits(span);
+  const end = start + units - 1;
+  if (start === 1 || end === GRID_UNITS) return GRID_UNITS - units; // collé à un bord
+  return 0; // centré
+}
 
 // Un clic dans un Memoji (ou sur ses outils) ferme ce menu : le Memoji a ses propres contrôles.
 const MEMOJI_ZONE = ".sticker-anchor, .sticker-menu, .sticker-handle";
@@ -65,27 +96,67 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
       // On note la colonne de DÉPART de chacun : c'est elle qui va être grisée dans le menu
       // (les autres places restent choisissables, pour pouvoir échanger deux blocs de côté).
       const blockedStarts: number[] = [];
+      let sharesRowWithNeighbour = false;
+      let neighbour: Target["neighbour"] = null;
       const previous = view.state.doc.childBefore(blockPos);
       const next = view.state.doc.childAfter(blockPos + node.nodeSize);
-      const neighbourOffsets = [previous?.offset, next?.offset].filter(
-        (offset): offset is number => typeof offset === "number"
-      );
-      for (const offset of neighbourOffsets) {
+      const neighbours = [
+        { node: previous?.node, offset: previous?.offset },
+        { node: next?.node, offset: next?.offset },
+      ];
+      for (const { node: neighbourNode, offset } of neighbours) {
+        if (typeof offset !== "number" || !neighbourNode) continue;
         const neighbourDom = view.nodeDOM(offset) as HTMLElement | null;
         if (!neighbourDom || typeof neighbourDom.getBoundingClientRect !== "function") continue;
         const other = neighbourDom.getBoundingClientRect();
         const sameRow = other.top < box.bottom - 2 && other.bottom > box.top + 2;
-        if (!sameRow) continue;
-        const start = Number.parseInt(getComputedStyle(neighbourDom).gridColumnStart, 10);
-        if (Number.isFinite(start)) blockedStarts.push(start);
+        if (sameRow) {
+          sharesRowWithNeighbour = true;
+          const start = Number.parseInt(getComputedStyle(neighbourDom).gridColumnStart, 10);
+          if (Number.isFinite(start)) blockedStarts.push(start);
+        }
+        // AJOUTÉ : on mémorise aussi le voisin IMMÉDIAT (même s'il n'est pas sur la même rangée),
+        // pour pouvoir proposer « Mettre à côté » quand la largeur actuelle est trop grande.
+        const neighbourRule = gridRuleFor(neighbourNode.type.name);
+        const neighbourGrid = neighbourRule
+          ? effectiveGrid(neighbourNode.type.name, neighbourNode.attrs as Record<string, unknown>)
+          : null;
+        if (neighbourGrid && neighbourGrid.pos !== "left") {
+          // Priorité au voisin déjà placé sur le côté (c'est celui à côté duquel on veut aller)
+          neighbour = { label: neighbourRule!.label, span: neighbourGrid.span, place: neighbourGrid.pos };
+        } else if (neighbourGrid && !neighbour) {
+          neighbour = { label: neighbourRule!.label, span: neighbourGrid.span, place: neighbourGrid.pos };
+        }
+      }
+
+      // --- « Mettre à côté » : la largeur actuelle ne rentre pas à côté du voisin -------------
+      // Exemple : une vidéo de 2 colonnes à droite laisse 1 colonne libre. Un texte de 2 colonnes
+      // ne peut pas s'y poser : on propose alors de le passer en 1 colonne à gauche, en un clic.
+      let besideFix: Target["besideFix"] = null;
+      if (!sharesRowWithNeighbour && neighbour && neighbour.place !== "left") {
+        const free = freeUnitsBeside(neighbour.span, neighbour.place);
+        if (free >= 2 && spanUnits(effective.span) > free) {
+          const fits = effective.rule.allowed.filter((candidate) => spanUnits(candidate) <= free);
+          if (fits.length > 0) {
+            const span = Math.max(...fits) as BlockSpan;
+            besideFix = {
+              span,
+              pos: neighbour.place === "right" ? "left" : "right",
+              label: `Mettre à côté de « ${neighbour.label} » (${span}/3)`,
+            };
+          }
+        }
       }
 
       return {
         pos: blockPos,
         name: node.type.name,
+        rule: effective.rule,
         span: effective.span,
         place: effective.pos,
         blockedStarts,
+        neighbour,
+        besideFix,
         rect: {
           left: box.left,
           top: box.top,
@@ -265,6 +336,10 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
   const rule = BLOCK_GRID[target.name];
   if (!rule) return null;
 
+  // Le seuil de la grille (voir styles/article-grid.css) : sous 1024 px, aucune place ne
+  // s'applique. On le DIT, sinon le menu semble ne rien faire.
+  const gridInactive = typeof window !== "undefined" && window.innerWidth < GRID_MIN_WIDTH;
+
   // Placement : juste au-dessus du bloc, ou juste en dessous s'il n'y a pas la place.
   const style: React.CSSProperties = {
     position: "fixed",
@@ -273,7 +348,9 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
     bottom: flip.below ? undefined : Math.max(8, window.innerHeight - target.rect.top + 10),
   };
 
-  return (
+  // Le panneau est monté DANS <body> (portail) : il reste ainsi en position fixe même si un
+  // conteneur du tableau de bord porte un transform ou un overflow, qui le décaleraient.
+  return createPortal(
     <div
       ref={panelRef}
       className={`grid-menu${flip.x ? " is-flipped-x" : ""}${flip.below ? " is-below" : ""}`}
@@ -344,6 +421,29 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
           </div>
         </div>
       )}
-    </div>
+
+      {/* AJOUTÉ : le raccourci qui manquait. Quand la largeur actuelle ne peut pas tenir à côté
+          du bloc voisin déjà placé sur le côté (typiquement un texte de 2 colonnes à côté d'une
+          vidéo de 2 colonnes à droite), un seul bouton fait les deux réglages à la fois. */}
+      {target.besideFix && (
+        <button
+          type="button"
+          className="grid-menu-beside"
+          title={`Passer ce bloc en ${target.besideFix.span}/3 puis le mettre à côté`}
+          onClick={() => apply({ span: target.besideFix!.span, pos: target.besideFix!.pos })}
+        >
+          {target.besideFix.label}
+        </button>
+      )}
+
+      {/* AJOUTÉ : sans ça, l'auteur croit que le menu ne fait rien alors que la grille est
+          simplement inactive (fenêtre plus étroite que le seuil). */}
+      {gridInactive && (
+        <p className="grid-menu-hint">
+          Grille inactive : la fenêtre doit faire au moins {GRID_MIN_WIDTH} px de large.
+        </p>
+      )}
+    </div>,
+    document.body
   );
 }
