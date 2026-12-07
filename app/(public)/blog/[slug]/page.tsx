@@ -6,8 +6,6 @@ import { ArrowLeft } from "lucide-react";
 import { getBlogBySlug } from "@/lib/actions/blogs";
 import { toPublicHtml } from "@/lib/journal-html"; // AJOUTÉ : préparation du HTML (nettoyage + lecteurs vidéo)
 import { memojiUrl } from "@/lib/memoji"; // AJOUTÉ : URL du Memoji d'en-tête
-import DownloadArticle from "./download-article"; // AJOUTÉ : bouton « Télécharger en PDF"
-import { headers } from "next/headers"; // AJOUTÉ : pour imprimer l'adresse de l'article
 import "@/styles/journal.css";
 
 // Les polices attendues par journal.css : manuscrite, corps de texte, mono
@@ -69,55 +67,27 @@ export default async function BlogArticlePage({
     year: "numeric",
   });
 
-  // AJOUTÉ : adresse publique de l'article, imprimée sur le PDF (le nom d'hôte vient de la requête,
-  // il n'y a donc pas d'URL de site codée en dur).
-  const host = (await headers()).get("host") ?? "portfolio";
-  const articleUrl = `https://${host}/blog/${blog.slug}`;
-  const currentYear = new Date().getFullYear(); // année du copyright, toujours juste
-
   return (
     <div
       className={`journal-page ${caveat.variable} ${dmSans.variable} ${dmMono.variable}`}
       style={{ ["--font-title" as string]: "var(--font-bebas), sans-serif" }}
     >
-      {/* AJOUTÉ : filigrane du PDF. Invisible à l'écran (display:none), répété sur chaque page
-          imprimée grâce à position:fixed. Dissuasif, pas une protection. */}
-      <div className="print-watermark" aria-hidden="true">
-        © {currentYear} Dayane OROU
-      </div>
-
       <div className="mx-auto w-full max-w-3xl">
         {/* ── Retour ── */}
         <Link
           href="/blog"
-          className="no-print inline-flex items-center gap-2 text-sm font-medium text-[#8a8175] transition-colors hover:text-[#B45309]"
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#8a8175] transition-colors hover:text-[#B45309]"
         >
           <ArrowLeft size={15} />
           Tous les articles
         </Link>
 
-        {/* AJOUTÉ : bandeau de tête du PDF (titre, auteur, adresse, copyright).
-            Visible uniquement à l'impression, voir @media print dans journal.css. */}
-        <div className="print-only print-masthead">
-          <p className="print-masthead-owner">Dayane OROU · portfolio</p>
-          <p className="print-masthead-url">{articleUrl}</p>
-          <p className="print-masthead-legal">
-            © {currentYear} Dayane OROU — usage personnel uniquement, reproduction interdite sans autorisation.
-          </p>
-        </div>
-
         {/* ── En-tête de l'article ── */}
         <header className="relative mt-8 mb-14">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xl text-[#B45309]" style={{ fontFamily: "var(--font-hand), cursive" }}>
-                {date} · {readingMinutes(blog.content)} min de lecture
-              </p>
-              {/* AJOUTÉ : téléchargement de l'article en PDF (masqué à l'impression) */}
-              <div className="mt-3">
-                <DownloadArticle />
-              </div>
-            </div>
+            <p className="text-xl text-[#B45309]" style={{ fontFamily: "var(--font-hand), cursive" }}>
+              {date} · {readingMinutes(blog.content)} min de lecture
+            </p>
 
             {/* AJOUTÉ : le Memoji d'en-tête, à place fixe à droite de la ligne de date.
                 Il est DÉCORATIF (alt vide) et ne capte pas le clic. Id inconnu = image absente,
@@ -184,14 +154,6 @@ export default async function BlogArticlePage({
             Dayane Orou
           </p>
         </footer>
-
-        {/* AJOUTÉ : bas de page du PDF (copyright + adresse). Visible seulement à l'impression. */}
-        <div className="print-only print-footer">
-          <p>
-            © {currentYear} Dayane OROU — cet article vous est offert pour un usage personnel.
-          </p>
-          <p>{articleUrl}</p>
-        </div>
       </div>
     </div>
   );
