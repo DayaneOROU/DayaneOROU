@@ -46,6 +46,17 @@ export function StickerAnchorView({ node, editor, selected, updateAttributes, de
   // Ce qui est affiché : le brouillon pendant un geste, sinon le document
   const shown = draft ?? attrs;
 
+  // AJOUTÉ : on retente l'image quand l'id change (« Changer de pose »).
+  // (Déclaré APRÈS `shown` : la dépendance est lue pendant le rendu.)
+  useEffect(() => {
+    setBroken(false);
+  }, [shown.sticker]);
+
+  // AJOUTÉ : URL de l'image, et détection d'une URL vide (variable d'environnement absente).
+  // Dans ce cas on montre tout de suite le repère : jamais un nœud muet.
+  const src = memojiUrl(shown.sticker);
+  const invalidUrl = !src || src.includes("undefined");
+
   // Largeur de la colonne de texte (px). 1 unité de data-y = 1 % de cette largeur (1cqw).
   const columnWidth = useCallback(() => {
     const width = (editor.view.dom as HTMLElement).clientWidth;
@@ -199,9 +210,9 @@ export function StickerAnchorView({ node, editor, selected, updateAttributes, de
       data-hide-mobile={shown.hideMobile ? "1" : undefined}
       data-layer={shown.layer === "back" ? "back" : undefined}
     >
-      {broken ? (
-        // Image absente du bucket : on GARDE le nœud et on montre un repère pointillé.
-        // (On ne supprime jamais un sticker : l'image peut revenir.)
+      {broken || invalidUrl ? (
+        // Image absente du bucket (ou URL incomplète) : on GARDE le nœud et on montre un repère
+        // pointillé. (On ne supprime jamais un sticker : l'image peut revenir.)
         <div className="sticker-missing" role="img" aria-label="Memoji introuvable">
           Memoji introuvable
         </div>
@@ -209,7 +220,7 @@ export function StickerAnchorView({ node, editor, selected, updateAttributes, de
         <img
           ref={imageRef}
           className="sticker-img"
-          src={memojiUrl(shown.sticker)}
+          src={src}
           alt="" // décoratif : le texte se lit très bien sans lui
           aria-hidden="true"
           draggable={false} // le déplacement est géré à la main (plus précis)

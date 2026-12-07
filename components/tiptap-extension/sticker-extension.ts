@@ -90,16 +90,53 @@ export const StickerAnchor = Node.create<Record<string, never>, StickerStorage>(
 
   addCommands() {
     return {
-      // Insertion à la position du curseur, avec les défauts demandés (x=70, y=0, w=18, r=0)
+      /**
+       * Insère un sticker et le SÉLECTIONNE, puis fait défiler jusqu'à lui.
+       *
+       * Pourquoi ne pas utiliser simplement insertContent() ? Parce qu'il insère À LA SÉLECTION,
+       * et que cette sélection peut être inutilisable : curseur perdu après un clic dans le tiroir,
+       * NodeSelection sur une image, GapCursor… L'insertion échouait alors en silence
+       * (insertContentAt renvoie false sans rien dire). On vise donc toujours une position
+       * VALIDE entre deux blocs : juste après le bloc courant, sinon à la fin du document.
+       */
       insertSticker:
         (attrs = {}) =>
-        ({ commands }) => {
+        ({ editor, commands, state }) => {
           // `id` est un alias de `sticker` : les deux formes marchent.
           const { id, ...rest } = attrs as Partial<StickerAttrs> & { id?: number };
-          // normalizeStickerAttrs borne tout : un appel depuis la console ne peut pas injecter
-          // une valeur hors limites dans le document.
+          // normalizeStickerAttrs borne tout : une valeur hors limites ne peut pas entrer.
           const safe = normalizeStickerAttrs({ ...STICKER_DEFAULTS, ...rest, sticker: rest.sticker ?? id });
-          return commands.insertContent({ type: this.name, attrs: safe });
+
+          const nodeType = editor.schema.nodes[this.name];
+          if (!nodeType) return false; // le nœud n'est pas dans le schéma : rien à faire
+          const node = nodeType.create(safe);
+
+          // --- 1. Position d'insertion -------------------------------------
+          // « $from.after(1) » = la position juste APRÈS le bloc de premier niveau qui contient
+          // la sélection (paragraphe, tableau, image…). C'est toujours une position valide
+          // entre deux blocs, même si la sélection est un NodeSelection ou un GapCursor.
+          const { $from } = state.selection;
+          let pos = state.doc.content.size; // repli : fin du document (curseur jamais posé, doc vide)
+          if ($from.depth >= 1) {
+            try {
+              pos = $from.after(1); // après le bloc courant
+            } catch {
+              pos = state.doc.content.size; // sélection en bord de document : on prend la fin
+            }
+          }
+          pos = Math.max(0, Math.min(pos, state.doc.content.size)); // jamais hors bornes
+
+          // --- 2. Insertion --------------------------------------------------
+          // insertContentAt accepte un nœud ProseMirror et renvoie false en cas d'échec :
+          // on ne suppose donc jamais que c'est passé.
+          const inserted = commands.insertContentAt(pos, node);
+          if (!inserted) return false;
+
+          // --- 3. Sélection + défilement -------------------------------------
+          // Le sticker arrive sélectionné : cadre et poignées visibles tout de suite.
+          commands.setNodeSelection(pos);
+          commands.scrollIntoView(); // s'il est hors de l'écran, on l'y amène
+          return true;
         },
 
       // Aperçu mobile : on ne touche qu'à une classe CSS sur la racine de l'éditeur.

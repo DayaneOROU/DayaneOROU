@@ -167,6 +167,13 @@ const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
   block: "center",
 };
 
+// ⚠️ DIAGNOSTIC TEMPORAIRE (à supprimer une fois le bug du sticker confirmé) :
+// passez à false pour couper les traces, ou supprimez ces deux lignes et les appels.
+const DEBUG_MEMOJI = true;
+const debugMemoji = (...args: unknown[]) => {
+  if (DEBUG_MEMOJI) console.log("[memoji]", ...args);
+};
+
 // AJOUTÉ : bouton « Surligner » à une seule couleur.
 // Il applique une balise <mark> SANS couleur : c'est notre CSS (variable --j-mark du thème) qui la peindra.
 const HighlightToggleButton = () => {
@@ -484,31 +491,49 @@ export function SimpleEditor({ value = "", onChange }: SimpleEditorProps) {
   // - mode « insert » : on pose un nouveau sticker à la position du curseur, tiroir ouvert.
   const handleMemojiPick = useCallback((id: number) => {
     const ed = editorRef.current;
-    if (!ed) return;
+    // --- DIAGNOSTIC TEMPORAIRE ---------------------------------------------
+    debugMemoji("id reçu du tiroir :", id, "| éditeur prêt :", Boolean(ed));
+    if (!ed) {
+      debugMemoji("ABANDON : la référence de l'éditeur est vide.");
+      return;
+    }
+    const selection = ed.state.selection;
+    debugMemoji(
+      "sélection :",
+      selection.constructor.name, // TextSelection / NodeSelection / GapCursor / AllSelection
+      "| from :", selection.from,
+      "| to :", selection.to,
+      "| ancêtre :", selection.$from.depth >= 1 ? selection.$from.node(1).type.name : "(doc)"
+    );
+    debugMemoji("doc AVANT :", JSON.stringify(ed.getJSON()));
+    // -----------------------------------------------------------------------
 
     if (replacePosRef.current !== null) {
       const pos = replacePosRef.current;
       replacePosRef.current = null;
-      ed.chain().focus().setNodeSelection(pos).updateAttributes("stickerAnchor", { sticker: id }).run();
+      const replaced = ed.chain().focus().setNodeSelection(pos).updateAttributes("stickerAnchor", { sticker: id }).run();
+      debugMemoji("mode « changer de pose » ->", replaced);
       setIsMemojiOpen(false);
       return;
     }
 
-    ed.chain().focus().insertSticker({ sticker: id }).run();
+    // La commande vise une position TOUJOURS valide (après le bloc courant, sinon fin du document)
+    // et sélectionne le sticker inséré : la valeur renvoyée dit si l'insertion a eu lieu.
+    const ok = ed.chain().focus().insertSticker({ sticker: id }).run();
+    debugMemoji("insertSticker ->", ok, "(false = rien n'a été inséré)");
+    debugMemoji("doc APRÈS :", JSON.stringify(ed.getJSON()));
   }, []);
 
   // AJOUTÉ (phase 2) : ouverture / fermeture du tiroir depuis la barre d'outils.
   // Fermer le tiroir annule un éventuel « Changer de pose » en attente.
+  // NB : tout se fait ICI, et non dans la fonction de mise à jour de useState (elle doit rester pure).
   const toggleMemojiDrawer = useCallback(() => {
-    setIsMemojiOpen((wasOpen) => {
-      if (wasOpen) replacePosRef.current = null;
-      else {
-        replacePosRef.current = null; // ouverture normale = insertion
-        setMemojiMode("insert");
-      }
-      return !wasOpen;
-    });
-  }, []);
+    const willOpen = !isMemojiOpen; // état visé
+    replacePosRef.current = null; // ni dans un cas ni dans l'autre : pas de sticker à remplacer
+    if (willOpen) setMemojiMode("insert"); // ouverture normale = insertion d'un nouveau sticker
+    setIsMemojiOpen(willOpen);
+    debugMemoji("tiroir :", willOpen ? "ouvert" : "fermé");
+  }, [isMemojiOpen]);
 
   const rect = useCursorVisibility({
     editor,
