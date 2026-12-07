@@ -1,3 +1,6 @@
+@import '../styles/_variables.scss';
+@import '../styles/_keyframe-animations.scss';
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -10,6 +13,10 @@
   --color-text-primary: #1a1a1a;
   --color-text-secondary: #918981;
   --color-button: #064e3b;
+
+  /* Largeurs de référence de l'article, partagées par l'ÉDITEUR et la PAGE PUBLIQUE */
+  --article-text-w: 760px; /* largeur de la colonne de référence (Memoji, texte) */
+  --article-wide-w: 980px; /* largeur maximale de l'article (réservé pour usage futur) */
 
   --hero-bg: radial-gradient(
     ellipse 50% 55% at 50% 42%,
@@ -250,3 +257,13 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
+
+
+.editor-sheet .simple-editor-content .tiptap.ProseMirror {
+  color: #1c1b19;
+}
+
+.editor-sheet .simple-editor-content .tiptap :is(p, h2, h3, h4, li, blockquote, label) {
+  color: #1c1b19;
+}
+

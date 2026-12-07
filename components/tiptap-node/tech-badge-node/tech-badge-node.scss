@@ -1,0 +1,14 @@
+// AJOUTÉ : style du Badge techno DANS L'ÉDITEUR (copie des règles de journal.css).
+// C'est une marque posée sur du texte : la pastille doit rester alignée avec la ligne.
+.tiptap.ProseMirror .tech-badge {
+  display: inline;
+  padding: 1px 9px;
+  border: 1px solid var(--j-badge-border, #c9c2b2);
+  border-radius: 999px; // pastille
+  background: var(--j-badge-bg, #efe9db);
+  color: var(--j-badge-ink, #1c1b19);
+  font-family: var(--font-mono), "DM Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap; // une techno ne se coupe pas en deux lignes
+}

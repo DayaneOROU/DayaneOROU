@@ -1,0 +1,51 @@
+// AJOUTÉ : style de la Fiche récap DANS L'ÉDITEUR (copie des règles de journal.css).
+.tiptap.ProseMirror .recap {
+  margin: 34px 0;
+  border: 1px solid #e4dfd2;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+
+  .recap-item {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #efeae0; // filet entre les lignes
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .rc-label {
+    flex: 0 0 38%;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.12em; // majuscules espacées
+    text-transform: uppercase;
+    color: #8a8175;
+  }
+
+  .rc-value {
+    flex: 1 1 auto;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #1c1b19;
+    min-height: 1.5em;
+  }
+
+  // la 4e ligne est le statut : vert « ● En ligne »
+  .recap-item:nth-child(4) .rc-value {
+    color: #166534;
+  }
+
+  .rc-label:empty::before,
+  .rc-value:empty::before {
+    content: "…";
+    opacity: 0.35;
+  }
+}

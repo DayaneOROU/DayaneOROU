@@ -8,7 +8,9 @@ import {
   Bebas_Neue,
   Kalam
 } from "next/font/google";
-import ThemeWatcher from "@/components/theme-watcher";
+// RETIRÉ : import ThemeWatcher (il n'était plus rendu dans le <body>). Mode sombre désactivé
+// pour l'instant : voir components/theme-watcher.tsx (DARK_MODE_ENABLED) pour le réactiver.
+// import ThemeWatcher from "@/components/theme-watcher";
 import Navbar from "@/components/navbar";
 
 const kalam = Kalam({
@@ -50,20 +52,24 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 
 
-export default function RootLayout({
+export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // ⚠️ CORRIGÉ : ce layout rendait à son tour <html> et <body>, alors que le layout RACINE
+  // (app/layout.tsx) les fournit déjà. Résultat : deux <html>/<body> imbriqués dans la page
+  // servie — du HTML invalide. Le navigateur le répare à l'analyse (il fusionne les attributs),
+  // donc le DOM côté client ne correspond plus au HTML côté serveur : c'est exactement
+  // l'erreur « A tree hydrated but some attributes … didn't match ».
+  // Un layout imbriqué doit rendre un fragment : ici un simple <div> qui porte les mêmes
+  // classes (polices + hauteur d'écran), sur lequel tout le sous-arbre public hérite.
   return (
-    <html
-      lang="fr"
-      className={`${russoOne.variable} ${montserrat.variable} ${geist.variable} ${inter.variable} ${bebas.variable} ${kalam.variable}`}
+    <div
+      className={`${russoOne.variable} ${montserrat.variable} ${geist.variable} ${inter.variable} ${bebas.variable} ${kalam.variable} min-h-screen antialiased`}
     >
-      <body className="min-h-screen antialiased">
-        <Navbar />
-        {children}
-      </body>
-    </html>
+      <Navbar />
+      {children}
+    </div>
   );
 }

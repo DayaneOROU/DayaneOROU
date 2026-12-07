@@ -1,0 +1,62 @@
+// AJOUTÉ : style de l'Encart DANS L'ÉDITEUR (copie des règles de journal.css, à unifier à l'étape 7).
+// Le libellé (Info, Astuce…) est écrit par le CSS via ::before à partir de data-variant — rien dans le HTML.
+.tiptap.ProseMirror .callout {
+  // couleurs de repli si les variables de thème de journal.css ne sont pas chargées dans l'éditeur
+  --j-callout-bg: var(--j-callout-info-bg, #eef2f7);
+  --j-callout-border: var(--j-callout-info-border, #b7c4d6);
+  --j-callout-label: var(--j-callout-info-label, #1e3a5f);
+
+  margin: 34px 0;
+  padding: 16px 20px 14px;
+  border: 1px solid var(--j-callout-border);
+  border-radius: 10px;
+  background: var(--j-callout-bg);
+  min-height: 3em; // un encart vide reste visible et cliquable
+
+  &::before {
+    // le libellé, en petites majuscules espacées
+    content: "Info";
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--j-callout-label);
+  }
+
+  // une variante = trois variables + le libellé
+  &[data-variant="info"] {
+    --j-callout-bg: var(--j-callout-info-bg, #eef2f7);
+    --j-callout-border: var(--j-callout-info-border, #b7c4d6);
+    --j-callout-label: var(--j-callout-info-label, #1e3a5f);
+    &::before { content: "Info"; }
+  }
+  &[data-variant="tip"] {
+    --j-callout-bg: var(--j-callout-tip-bg, #e8f3ec);
+    --j-callout-border: var(--j-callout-tip-border, #9dcbb0);
+    --j-callout-label: var(--j-callout-tip-label, #166534);
+    &::before { content: "Astuce"; }
+  }
+  &[data-variant="warning"] {
+    --j-callout-bg: var(--j-callout-warning-bg, #fdf1dc);
+    --j-callout-border: var(--j-callout-warning-border, #ebc27a);
+    --j-callout-label: var(--j-callout-warning-label, #92400e);
+    &::before { content: "Attention"; }
+  }
+  &[data-variant="danger"] {
+    --j-callout-bg: var(--j-callout-danger-bg, #fdecec);
+    --j-callout-border: var(--j-callout-danger-border, #f2a9a9);
+    --j-callout-label: var(--j-callout-danger-label, #991b1b);
+    &::before { content: "Danger"; }
+  }
+
+  // les paragraphes intérieurs : pas de marge résiduelle en haut ni en bas
+  p {
+    margin: 0 0 10px;
+    &:first-child { margin-top: 0; }
+    &:last-child { margin-bottom: 0; }
+  }
+}

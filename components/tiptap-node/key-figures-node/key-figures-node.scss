@@ -1,0 +1,43 @@
+// AJOUTÉ : style des Chiffres clés DANS L'ÉDITEUR (copie des règles de journal.css).
+// Trois cartes côte à côte ; le grand nombre est en Archivo Black 24 px.
+.tiptap.ProseMirror .key-figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); // 3 cartes
+  gap: 12px;
+  margin: 34px 0;
+
+  .kf-card {
+    padding: 16px 14px;
+    border: 1px solid #e4dfd2;
+    border-radius: 10px;
+    background: #fff;
+    text-align: center;
+  }
+  .kf-num {
+    display: block;
+    font-family: var(--font-title), "Archivo Black", sans-serif;
+    font-weight: 900;
+    font-size: 24px;
+    line-height: 1.1;
+    color: #1c1b19;
+    min-height: 1.1em; // un nombre vide reste cliquable
+  }
+  .kf-label {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #6b6558;
+    min-height: 1.35em;
+  }
+  .kf-num:empty::before,
+  .kf-label:empty::before {
+    content: "…";
+    opacity: 0.35;
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr; // petit écran : les cartes s'empilent
+  }
+}

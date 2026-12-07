@@ -1,7 +1,7 @@
 "use client";
 
 // Icônes : MessageSquare remplace User pour l'entrée "Messages"
-import { House, FolderOpenDot, FilePen, MessageSquare, LogOut } from "lucide-react";
+import { House, FolderOpenDot, FilePen, MessageSquare, LogOut, Smile } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link"; // Navigation client : plus de rechargement de page
 import { usePathname } from "next/navigation";
@@ -17,6 +17,8 @@ const links = [
   { label: "Dashboard", href: DASHBOARD_ROOT, icon: House },
   { label: "Projects", href: `${DASHBOARD_ROOT}/projects`, icon: FolderOpenDot },
   { label: "Blogs", href: `${DASHBOARD_ROOT}/blogs`, icon: FilePen },
+  // AJOUTÉ : la bibliothèque de Memoji (même style et même protection que les autres entrées)
+  { label: "Memoji", href: `${DASHBOARD_ROOT}/memojis`, icon: Smile },
   { label: "Messages", href: `${DASHBOARD_ROOT}/messages`, icon: MessageSquare },
 ];
 
