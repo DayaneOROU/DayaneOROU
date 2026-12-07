@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Capture » (fenêtre de navigateur autour d'une image).
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud personnalisé
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base + fusion des attributs HTML
 
 export const BrowserShot = Node.create({
   name: "browserShot", // identifiant interne du nœud (utilisé par le menu pour l'insérer)
@@ -42,11 +42,13 @@ export const BrowserShot = Node.create({
   },
 
   // ÉCRITURE : le HTML produit. Mêmes noms de classes que journal.css (le « contrat »).
-  renderHTML({ node }) {
+  renderHTML({ node, HTMLAttributes }) {
     const { src, alt, url, tilt } = node.attrs; // les attributs du nœud
     return [
       "div",
-      { class: "browser-shot", "data-tilt": tilt }, // conteneur + inclinaison
+      // MODIFIÉ : HTMLAttributes fusionné à la main, sinon les attributs globaux de la grille
+      // (data-span / data-pos) ne seraient pas écrits dans le HTML enregistré.
+      mergeAttributes({ class: "browser-shot", "data-tilt": tilt }, HTMLAttributes), // conteneur + inclinaison
       [
         "div",
         { class: "frame" }, // le cadre de la fenêtre

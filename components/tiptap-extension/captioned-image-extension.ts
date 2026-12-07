@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Image avec légende » : une image posée, penchée, avec une légende manuscrite.
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base + fusion des attributs HTML
 
 export const CaptionedImage = Node.create({
   name: "captionedImage", // identifiant interne (utilisé par le menu)
@@ -41,11 +41,13 @@ export const CaptionedImage = Node.create({
   },
 
   // ÉCRITURE : le HTML produit. Le figcaption est toujours écrit (même vide) pour que lecture et écriture restent symétriques.
-  renderHTML({ node }) {
+  renderHTML({ node, HTMLAttributes }) {
     const { src, alt, caption, tilt } = node.attrs;
     return [
       "figure",
-      { class: "captioned-image", "data-tilt": tilt }, // conteneur + inclinaison
+      // MODIFIÉ : HTMLAttributes fusionné à la main, sinon les attributs globaux de la grille
+      // (data-span / data-pos) ne seraient pas écrits dans le HTML enregistré.
+      mergeAttributes({ class: "captioned-image", "data-tilt": tilt }, HTMLAttributes), // conteneur + inclinaison
       ["img", { src, alt }], // l'image
       ["figcaption", {}, caption || ""], // la légende (le CSS cache un figcaption vide)
     ];

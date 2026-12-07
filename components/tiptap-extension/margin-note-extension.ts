@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Note en marge » : un bloc dans lequel ON PEUT TAPER (contrairement à la Capture).
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base pour fabriquer un nœud
 
 export const MarginNote = Node.create({
   name: "marginNote", // identifiant interne, utilisé par le menu (toggleNode)
@@ -13,8 +13,10 @@ export const MarginNote = Node.create({
   },
 
   // ÉCRITURE : le HTML produit. Le « 0 » est le trou où TipTap place le texte de la note
-  renderHTML() {
-    return ["div", { class: "margin-note" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "margin-note" }, HTMLAttributes), 0];
   },
 
   // AJOUTÉ : Entrée dans une note = on en sort vers un nouveau paragraphe juste dessous

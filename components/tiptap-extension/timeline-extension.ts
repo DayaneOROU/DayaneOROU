@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le bloc « Chronologie » : une liste ordonnée avec pastille, date et texte.
-import { Node } from "@tiptap/core";
+import { Node, mergeAttributes } from "@tiptap/core";
 import { enterNextField } from "@/lib/tiptap-field-nav";
 
 // --- Le conteneur : une liste ordonnée <ol class="timeline"> ---
@@ -13,8 +13,10 @@ export const Timeline = Node.create({
     return [{ tag: "ol.timeline" }]; // le contrat de journal.css
   },
 
-  renderHTML() {
-    return ["ol", { class: "timeline" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["ol", mergeAttributes({ class: "timeline" }, HTMLAttributes), 0];
   },
 });
 

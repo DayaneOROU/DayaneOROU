@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le bloc « Fiche récap » : quatre lignes libellé + valeur.
-import { Node } from "@tiptap/core";
+import { Node, mergeAttributes } from "@tiptap/core";
 import { enterNextField } from "@/lib/tiptap-field-nav";
 
 // --- Le conteneur : exactement 4 lignes ---
@@ -13,8 +13,10 @@ export const Recap = Node.create({
     return [{ tag: "div.recap" }];
   },
 
-  renderHTML() {
-    return ["div", { class: "recap" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "recap" }, HTMLAttributes), 0];
   },
 });
 

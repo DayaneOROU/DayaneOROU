@@ -14,8 +14,10 @@ export const BeforeAfter = Node.create({
     return [{ tag: "div.before-after" }];
   },
 
-  renderHTML() {
-    return ["div", { class: "before-after" }, 0];
+  // MODIFIÉ : HTMLAttributes est désormais fusionné à la main. Sans lui, les attributs GLOBAUX
+  // (data-span / data-pos de la grille des articles) seraient jetés à l'écriture du HTML.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "before-after" }, HTMLAttributes), 0];
   },
 });
 

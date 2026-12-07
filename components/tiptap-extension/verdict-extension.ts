@@ -1,7 +1,7 @@
 // AJOUTÉ : tout le fichier. Le bloc « Verdict » : un cadre, l'étiquette VERDICT sur le bord haut,
 // et trois colonnes (Points forts / Limites / Pour qui). Les titres des colonnes sont écrits PAR LE CSS
 // (n-ième colonne) : ils ne sont donc jamais stockés en base et restent identiques partout.
-import { Node } from "@tiptap/core";
+import { Node, mergeAttributes } from "@tiptap/core";
 import { enterNextField } from "@/lib/tiptap-field-nav";
 
 // --- Le conteneur : cadre 2 px + 3 colonnes ---
@@ -15,8 +15,10 @@ export const Verdict = Node.create({
     return [{ tag: "div.verdict" }];
   },
 
-  renderHTML() {
-    return ["div", { class: "verdict" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "verdict" }, HTMLAttributes), 0];
   },
 });
 

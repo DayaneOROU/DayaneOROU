@@ -1,6 +1,6 @@
 // AJOUTÉ : tout le fichier. Le bloc « Chiffres clés » : trois cartes, un grand nombre et son libellé.
 // Un nœud conteneur + un nœud par carte + deux champs (nombre / libellé), tous éditables sur place.
-import { Node } from "@tiptap/core";
+import { Node, mergeAttributes } from "@tiptap/core";
 import { enterNextField } from "@/lib/tiptap-field-nav"; // Entrée = champ suivant
 
 // --- Le conteneur : exactement 3 cartes ---
@@ -14,8 +14,10 @@ export const KeyFigures = Node.create({
     return [{ tag: "div.key-figures" }]; // le contrat de journal.css
   },
 
-  renderHTML() {
-    return ["div", { class: "key-figures" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "key-figures" }, HTMLAttributes), 0];
   },
 });
 

@@ -308,6 +308,9 @@ export function StickerAnchorView({ node, editor, selected, updateAttributes, de
       data-flip={shown.flip ? "1" : undefined}
       data-hide-mobile={shown.hideMobile ? "1" : undefined}
       data-layer={shown.layer === "back" ? "back" : undefined}
+      // AJOUTÉ : même marqueur que dans le HTML public (lib/sticker-attributes.ts) : le Memoji
+      // sort de la colonne de texte et se cache sous le seuil de la grille.
+      data-gutter={shown.x + shown.w > 100.5 ? "1" : undefined}
     >
       {broken || invalidUrl ? (
         // Image absente du bucket (ou URL incomplète) : on GARDE le nœud et on montre un repère

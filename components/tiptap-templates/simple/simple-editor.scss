@@ -69,10 +69,10 @@ body,
 }
 
 .simple-editor-content {
-  /* MODIFIÉ : la feuille prend la largeur du TEXTE plus les deux marges internes, pour que la
-     colonne de texte de l'éditeur fasse EXACTEMENT --article-text-w — la même que sur la page
-     publique. L'aperçu correspond donc au rendu réel (mêmes % pour les Memoji, mêmes retours
-     à la ligne). Valeurs réglables dans app/globals.css. */
+  /* Base (sous le seuil de la grille) : la feuille prend la largeur du TEXTE plus les deux
+     marges internes, pour que la colonne de l'éditeur fasse EXACTEMENT --article-text-w —
+     la même que sur la page publique. À partir de 1024 px, c'est styles/article-grid.css qui
+     élargit la feuille à --article-wide-w (la largeur de la grille). */
   max-width: calc(var(--article-text-w, 760px) + (2 * var(--editor-pad-x, 3rem)));
   width: 100%;
   margin: 0 auto;
@@ -83,9 +83,6 @@ body,
 
   /* Marge interne horizontale de la feuille, réutilisée dans le calcul ci-dessus. */
   --editor-pad-x: 3rem;
-  /* Débord des blocs visuels DANS L'ÉDITEUR : borné aux marges internes, pour ne jamais
-     sortir du cadre de la feuille. Sur la page publique, le débord est plus large (980 px). */
-  --article-bleed-local: var(--editor-pad-x);
 }
 
 .simple-editor-content .tiptap.ProseMirror.simple-editor {
@@ -93,21 +90,8 @@ body,
   padding: 3rem var(--editor-pad-x, 3rem) 30vh;
 }
 
-/* AJOUTÉ : à partir de md, les blocs visuels débordent un peu de la colonne de texte, comme
-   sur la page publique (Capture, Vidéo YouTube, Galerie, Image avec légende). Sous md, le
-   débord vaut 0 : l'affichage mobile et tablette de l'éditeur est inchangé. */
-@media (min-width: 768px) {
-  .simple-editor-content .tiptap.ProseMirror {
-    .browser-shot,
-    figure.captioned-image,
-    .video-embed,
-    .gallery {
-      width: calc(100% + (2 * var(--article-bleed-local, 0px)));
-      margin-left: calc(-1 * var(--article-bleed-local, 0px));
-      margin-right: calc(-1 * var(--article-bleed-local, 0px));
-    }
-  }
-}
+/* RETIRÉ : les règles de débordement (marges négatives) des blocs visuels. Depuis la grille,
+   ces blocs prennent leur largeur par le nombre de colonnes : voir styles/article-grid.css. */
 
 @media screen and (max-width: 480px) {
   .simple-editor-search-and-replace {
@@ -121,7 +105,6 @@ body,
      qu'avant : 1.5rem sur petit écran), et le débord des blocs visuels repasse à zéro. */
   .simple-editor-content {
     --editor-pad-x: 1.5rem;
-    --article-bleed-local: 0px;
   }
 
   .simple-editor-content .tiptap.ProseMirror.simple-editor {

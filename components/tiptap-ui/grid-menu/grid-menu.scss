@@ -1,0 +1,68 @@
+// AJOUTÉ : tout le fichier. Style du menu « Largeur / Position » d'un bloc, calqué sur le
+// mini-menu des Memoji (même carte blanche, mêmes boutons) pour que l'éditeur reste cohérent.
+.grid-menu {
+  position: fixed;
+  z-index: 60; // au-dessus des menus de bloc existants et du menu des Memoji (20)
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 172px;
+  max-width: 252px;
+  padding: 7px;
+  border: 1px solid #e4dfd2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 26px -12px rgba(28, 27, 25, 0.45);
+  font-family: var(--font-body), system-ui, sans-serif;
+  white-space: nowrap;
+
+  .grid-menu-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .grid-menu-label {
+    flex: none;
+    width: 58px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8a8175;
+  }
+
+  .grid-menu-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+
+  button {
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #1c1b19;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f2efe6; // fond papier au survol
+    }
+
+    // Réglage actif : contour ambre, la couleur d'accent du journal
+    &[aria-pressed="true"] {
+      border-color: #d97706;
+      background: #fdf3e4;
+    }
+
+    // Largeur interdite par la configuration (lib/block-spans.ts)
+    &:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+  }
+}

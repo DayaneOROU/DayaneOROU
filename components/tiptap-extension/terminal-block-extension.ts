@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Bloc terminal » : une fenêtre sombre où l'on tape des commandes.
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base pour fabriquer un nœud
 
 export const TerminalBlock = Node.create({
   name: "terminalBlock", // identifiant interne (utilisé par le menu)
@@ -21,10 +21,12 @@ export const TerminalBlock = Node.create({
   },
 
   // ÉCRITURE : le HTML produit. Le « 0 » est le trou où TipTap place le texte saisi.
-  renderHTML() {
+  renderHTML({ HTMLAttributes }) {
     return [
       "div",
-      { class: "terminal" }, // conteneur
+      // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+      // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+      mergeAttributes({ class: "terminal" }, HTMLAttributes), // conteneur
       [
         "div",
         { class: "t-bar" }, // barre du haut

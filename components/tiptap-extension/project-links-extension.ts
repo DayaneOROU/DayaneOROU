@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Boutons Voir le code / Voir la démo ».
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base pour fabriquer un nœud
 
 export const ProjectLinks = Node.create({
   name: "projectLinks", // identifiant interne (utilisé par le menu)
@@ -34,11 +34,13 @@ export const ProjectLinks = Node.create({
   },
 
   // ÉCRITURE : un <a> par lien renseigné ; "" = aucun bouton (texte vide, sans effet)
-  renderHTML({ node }) {
+  renderHTML({ node, HTMLAttributes }) {
     const { codeUrl, demoUrl } = node.attrs;
     return [
       "div",
-      { class: "project-links" },
+      // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+      // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+      mergeAttributes({ class: "project-links" }, HTMLAttributes),
       codeUrl
         ? ["a", { class: "btn btn-code", href: codeUrl, target: "_blank", rel: "noopener noreferrer" }, "Voir le code ↗"]
         : "",

@@ -1,5 +1,5 @@
 // AJOUTÉ : tout le fichier. Le nœud « Post-it » : un carré jaune collé, dans lequel ON PEUT TAPER.
-import { Node } from "@tiptap/core"; // classe de base pour fabriquer un nœud personnalisé
+import { Node, mergeAttributes } from "@tiptap/core"; // classe de base pour fabriquer un nœud personnalisé
 
 export const PostIt = Node.create({
   name: "postIt", // identifiant interne (utilisé par le menu)
@@ -13,8 +13,10 @@ export const PostIt = Node.create({
   },
 
   // ÉCRITURE : le HTML produit. Le « 0 » est le trou où TipTap place le texte saisi.
-  renderHTML() {
-    return ["div", { class: "post-it" }, 0];
+  // MODIFIÉ : HTMLAttributes fusionné à la main pour que les attributs globaux de la grille
+  // (data-span / data-pos) soient bien écrits dans le HTML enregistré.
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes({ class: "post-it" }, HTMLAttributes), 0];
   },
 
   // AJOUTÉ : Entrée dans un post-it = on en sort vers un nouveau paragraphe juste dessous

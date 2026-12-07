@@ -242,22 +242,21 @@
   overflow-x: clip;
 }
 
-/* ===== BLOCS VISUELS PLUS LARGES QUE LE TEXTE (ordinateur seulement) =====
-   AJOUTÉ : à partir du breakpoint md, la Capture, la Vidéo YouTube, la Galerie et l'Image avec
-   légende dépassent la colonne de texte de --article-bleed de chaque côté (980 px au total).
-   Deux marges négatives symétriques suffisent : la largeur reste « auto », donc le bloc fait
-   exactement 100 % + 2 × débord, et il reste centré sur la colonne sans déplacer le texte.
-   Les marges VERTICALES de chaque bloc sont conservées (seuls left/right changent).
-   --article-bleed vaut 0 sous md et se réduit quand la fenêtre est étroite : rien ne déborde. */
-@media (min-width: 768px) {
-  .journal .browser-shot,
-  .journal figure.captioned-image,
-  .journal .video-embed,
-  .journal .gallery {
-    margin-left: calc(-1 * var(--article-bleed, 0px));
-    margin-right: calc(-1 * var(--article-bleed, 0px));
-  }
+/* AJOUTÉ : enveloppe de la page (elle remplace l'ancien max-w-3xl de Tailwind).
+   Sous le seuil de la grille elle vaut 768 px, exactement comme avant ; à partir de 1024 px
+   c'est styles/article-grid.css qui la passe à --article-wide-w (980 px). */
+.journal-shell {
+  width: 100%;
+  max-width: 768px;
+  margin-left: auto;
+  margin-right: auto;
 }
+
+/* ===== BLOCS VISUELS PLUS LARGES QUE LE TEXTE =====
+   RETIRÉ : les marges négatives ajoutées à l'étape précédente. Avec la grille (à partir de
+   1024 px), ces blocs prennent leur largeur par le nombre de colonnes (data-span), plus aucune
+   marge négative n'est nécessaire — et elle serait fausse dans une grille.
+   Toute la grille vit dans styles/article-grid.css. */
 
 /* ===== MEMOJI D'EN-TÊTE (blogs.header_memoji) =====
    Posé à droite de la ligne de date, dans le flux : il ne recouvre jamais le titre.
