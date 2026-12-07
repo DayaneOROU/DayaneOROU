@@ -116,3 +116,14 @@
 .insert-notice-close:hover {
   opacity: 1;
 }
+
+// ---------------------------------------------------------------- bouton « Rangée » (phase 6)
+
+// Le panneau du bouton dédié de la barre d'outils : un peu plus large que le menu « + Insérer ».
+.row-button-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 236px;
+  padding: 8px;
+}

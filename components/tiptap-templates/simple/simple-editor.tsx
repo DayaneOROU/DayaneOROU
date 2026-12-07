@@ -95,6 +95,8 @@ import "@/components/tiptap-templates/simple/simple-editor.scss";
 import { BrowserShot } from "@/components/tiptap-extension/browser-shot-extension";
 import "@/components/tiptap-node/browser-shot-node/browser-shot-node.scss";
 import { InsertDropdownMenu } from "@/components/tiptap-ui/insert-dropdown-menu/insert-dropdown-menu";
+// AJOUTÉ (phase 6) : le bouton « Rangée » dédié de la barre d'outils, à côté de « + Insérer ».
+import { RowButton } from "@/components/tiptap-ui/row-button/row-button";
 
 // AJOUTÉ : la Note en marge, son style éditeur, et le séparateur dessiné
 // (l'import du séparateur reste APRÈS horizontal-rule-node.scss du template, sinon l'ancien trait gagne)
@@ -277,6 +279,8 @@ const MainToolbarContent = ({
         <ImageUploadButton text="Add" />
         {/* AJOUTÉ : menu « + Insérer » (Capture, Image avec légende, etc.) */}
         <InsertDropdownMenu modal={false} />
+        {/* AJOUTÉ (phase 6) : bouton dédié « Rangée » — ses 7 dispositions en un clic. */}
+        <RowButton modal={false} />
         {/* AJOUTÉ (phase 2) : ouvre le tiroir Memoji ancré en bas de l'éditeur */}
         <MemojiButton onClick={onMemojiClick} isOpen={isMemojiOpen} />
       </ToolbarGroup>

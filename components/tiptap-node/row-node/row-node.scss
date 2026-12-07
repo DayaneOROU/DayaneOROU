@@ -70,7 +70,7 @@
 
 // Une colonne vide affiche une invite discrète — jamais un trou muet.
 .tiptap.ProseMirror .row-columns > [data-span] > p:only-child:empty::before {
-  content: "Écrire ici…";
+  content: "Écrivez ici ou insérez un bloc…";
   color: color-mix(in srgb, currentColor 35%, transparent);
   font-style: italic;
   pointer-events: none;
@@ -84,9 +84,71 @@
 // ---------------------------------------------------------------- enveloppe de la NodeView
 
 // La vue React ajoute une enveloppe autour de la grille : elle seule doit être positionnée,
-// pour que le menu flottant se pose par rapport à la rangée (et non à la page).
+// pour que l'étiquette et le menu se posent par rapport à la rangée (et non à la page).
 .row-wrap {
   position: relative;
+}
+
+// REPÈRE 1 (phase 6) : un contour en pointillés autour de la RANGÉE entière.
+// Il n'existe que dans l'éditeur : la page publique n'a jamais la classe .tiptap.ProseMirror.
+.tiptap.ProseMirror .row-wrap {
+  outline: 1px dashed color-mix(in srgb, currentColor 18%, transparent);
+  outline-offset: 8px; // décollé des colonnes, pour ne pas se confondre avec leurs cadres
+  border-radius: 10px;
+  transition: outline-color 120ms ease;
+}
+
+// Le contour se renforce quand on travaille dans la rangée.
+.tiptap.ProseMirror .row-wrap:hover,
+.tiptap.ProseMirror .row-wrap:focus-within,
+.tiptap.ProseMirror .row-wrap.is-selected {
+  outline-color: color-mix(in srgb, currentColor 38%, transparent);
+}
+
+// ---------------------------------------------------------------- étiquette + déclencheur
+
+// La bande posée au-dessus de la rangée : l'étiquette à gauche, le déclencheur juste après.
+// Elle est en position absolue : elle ne pousse jamais le texte d'un pixel.
+.row-chrome {
+  position: absolute;
+  top: -20px; // au-dessus du contour de la rangée
+  left: 0;
+  z-index: 20; // au-dessus du texte et des colonnes
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// REPÈRE 2 (phase 6) : l'étiquette « Rangée · 2 colonnes ».
+.row-label {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.55; // discrète au repos : un repère, pas un titre
+  transition: opacity 120ms ease;
+  user-select: none;
+  pointer-events: none; // un clic sur l'étiquette n'entre pas dans l'étiquette
+}
+
+// Elle s'efface complètement pendant la frappe pour ne pas distraire, et revient au survol.
+.tiptap.ProseMirror .row-wrap:focus-within .row-label {
+  opacity: 0.3;
+}
+
+.tiptap.ProseMirror .row-wrap:hover .row-label {
+  opacity: 0.7;
+}
+
+// Repère du menu : il se place dans le repère de la bande (donc de la rangée).
+.row-menu-anchor {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 // Le menu d'alignement reprend l'allure des boutons de la barre d'outils.
@@ -128,18 +190,7 @@
 
 // ---------------------------------------------------------------- menu flottant de la rangée
 
-// Le menu se pose DANS le repère de la rangée, en haut à droite de la première colonne.
-// Il ne prend aucune place dans le flux (position absolue) et ne capte pas la frappe.
-.row-menu-anchor {
-  position: absolute;
-  top: -14px; // à cheval sur le bord supérieur de la rangée
-  left: 0;
-  z-index: 20; // au-dessus du texte et des colonnes
-  display: flex;
-  align-items: center;
-}
-
-// Le déclencheur : un petit bouton rond, discret, qui n'apparaît qu'au survol de la rangée.
+// Le déclencheur : un petit bouton, discret, qui reste visible quand le menu est ouvert.
 .row-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -165,8 +216,12 @@
   opacity: 1;
 }
 
-// Le panneau lui-même.
+// Le panneau lui-même : il se déploie SOUS la bande, aligné à gauche, sans sortir du flux.
 .row-menu-panel {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  z-index: 30; // au-dessus des colonnes et du contour
   display: flex;
   flex-direction: column;
   gap: 10px;
