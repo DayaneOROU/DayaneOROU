@@ -18,59 +18,13 @@
 //   </div>
 // se recharge sans perte : il est relu comme une rangée 3 + 3 (voir parseHTML ci-dessous).
 import { Node, mergeAttributes } from "@tiptap/core";
+import { ReactNodeViewRenderer } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
 import { Plugin, TextSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
-
-// ---------------------------------------------------------------- dispositions prédéfinies
-
-/** Une disposition : un nom lisible et la liste des unités de chaque colonne (somme ≤ 6). */
-export type RowLayout = {
-  id: string; // identifiant stable (utilisé par les menus et les tests)
-  spans: number[]; // une entrée par colonne : 2, 3, 4 ou 6
-  label: string; // texte affiché dans le menu
-};
-
-// Les 7 dispositions demandées. L'ordre est celui du menu : 2 colonnes, puis 3, puis 1.
-export const ROW_LAYOUTS: RowLayout[] = [
-  { id: "3-3", spans: [3, 3], label: "Deux colonnes égales" }, // 3 + 3 = 6
-  { id: "2-4", spans: [2, 4], label: "Petite à gauche, large à droite" }, // 2 + 4 = 6
-  { id: "4-2", spans: [4, 2], label: "Large à gauche, petite à droite" }, // 4 + 2 = 6
-  { id: "2-2-2", spans: [2, 2, 2], label: "Trois colonnes égales" }, // 2 + 2 + 2 = 6
-  { id: "4", spans: [4], label: "Colonne seule — 4 unités" }, // 4 < 6 : alignable
-  { id: "3", spans: [3], label: "Colonne seule — 3 unités" }, // 3 < 6 : alignable
-  { id: "2", spans: [2], label: "Colonne seule — 2 unités" }, // 2 < 6 : alignable
-];
-
-/** Total des unités de la grille : c'est la largeur de référence de la feuille. */
-export const ROW_UNITS = 6;
-
-/** Les seules valeurs acceptées pour `column.span`. Bornées ici : la base ne peut rien imposer. */
-const ALLOWED_SPANS = [2, 3, 4, 6];
-
-/** Les seules valeurs acceptées pour `row.align`. */
-const ALLOWED_ALIGNS = ["left", "center", "right"];
-
-/** Ramène une valeur quelconque à un span autorisé (2 par défaut : la plus petite colonne). */
-export function normalizeSpan(value: unknown): number {
-  const n = Number(value);
-  return ALLOWED_SPANS.includes(n) ? n : 2;
-}
-
-/** Ramène une valeur quelconque à un alignement autorisé (gauche par défaut). */
-export function normalizeAlign(value: unknown): "left" | "center" | "right" {
-  const v = String(value ?? "");
-  return (ALLOWED_ALIGNS.includes(v) ? v : "left") as "left" | "center" | "right";
-}
-
-/** Somme des unités d'une rangée (6 = pleine largeur, moins de 6 = alignable). */
-export function rowUnits(row: PMNode): number {
-  let total = 0;
-  row.forEach((column) => {
-    total += normalizeSpan(column.attrs.span);
-  });
-  return total;
-}
+import { RowView } from "@/components/tiptap-node/row-node/row-node";
+// Les bornes et les dispositions (fichier neutre, pour éviter un import circulaire).
+import { normalizeAlign, normalizeSpan } from "@/lib/row-layouts";
 
 // ---------------------------------------------------------------- lecture de la sélection
 
@@ -187,6 +141,12 @@ export const Row = Node.create<RowOptions>({
       mergeAttributes({ class: "row-columns", "data-row": "" }, HTMLAttributes),
       0, // les colonnes se placent ici
     ];
+  },
+
+  addNodeView() {
+    // Vue React : elle apporte le menu flottant (disposition, alignement, suppression).
+    // Le HTML enregistré reste celui de renderHTML ci-dessus : la page publique n'en sait rien.
+    return ReactNodeViewRenderer(RowView);
   },
 
   addCommands() {

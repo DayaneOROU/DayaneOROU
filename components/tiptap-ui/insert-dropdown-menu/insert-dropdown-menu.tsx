@@ -22,6 +22,8 @@ import {
 
 import "@tiptap/extension-table" // charge les types des commandes de tableau (insertTable, addRowAfter…)
 import { insertImageBlock, insertGalleryBlock, type ImageBlockKind } from "@/lib/insert-image-block" // AJOUTÉ : envoi + insertion du bloc
+import { isInNarrowColumn } from "@/components/tiptap-extension/row-extension" // AJOUTÉ (phase 3) : refus dans une colonne de 2 unités
+import { RowLayoutList } from "@/components/tiptap-ui/row-layout-picker/row-layout-picker" // AJOUTÉ (phase 3) : le choix visuel des dispositions
 import type { CalloutVariant } from "@/components/tiptap-extension/callout-extension" // AJOUTÉ : le type des 4 variantes d'encart
 import { extractYouTubeId } from "@/lib/youtube" // AJOUTÉ : extraction + validation de l'identifiant YouTube
 
@@ -43,21 +45,41 @@ export const InsertDropdownMenu = forwardRef<
   const fileInputRef = useRef<HTMLInputElement>(null) // AJOUTÉ : le champ de fichier caché
   const pendingKind = useRef<ImageBlockKind>("captionedImage") // AJOUTÉ : quel bloc créer après le choix du fichier
   const pendingGallery = useRef<boolean>(false) // AJOUTÉ : le choix en cours est celui d'une galerie (plusieurs fichiers)
+  // AJOUTÉ (phase 3) : message affiché DANS le menu quand une action est refusée (jamais window.alert).
+  const [notice, setNotice] = useState<string | null>(null)
+  // AJOUTÉ (phase 3) : le sous-menu des dispositions de rangée est-il déplié ?
+  const [showRowLayouts, setShowRowLayouts] = useState<boolean>(false)
+
+  // AJOUTÉ (phase 3) : une image, une capture ou une galerie ne tient pas dans 2 unités.
+  // On refuse AVANT d'ouvrir le sélecteur de fichiers, avec un message discret dans le menu.
+  const refuseInNarrowColumn = useCallback((): boolean => {
+    if (!editor) return false // éditeur absent : c'est une autre erreur qui s'affichera
+    if (!isInNarrowColumn(editor.state)) return false // hors d'une colonne de 2 unités
+    setNotice(
+      "Trop étroit : les images, captures et galeries sont refusées dans une colonne de 2 unités. " +
+        "Élargis la colonne (3 ou 4 unités) ou change la disposition de la rangée."
+    )
+    return true // l'appelant s'arrête là
+  }, [editor])
 
   // AJOUTÉ : mémorise le type de bloc voulu, puis ouvre le sélecteur de fichiers
   const pickImage = useCallback((kind: ImageBlockKind) => {
+    if (refuseInNarrowColumn()) return // AJOUTÉ (phase 3) : colonne de 2 unités -> refus
+    setNotice(null) // un nouveau choix efface l'ancien message
     pendingKind.current = kind
     pendingGallery.current = false
     if (fileInputRef.current) fileInputRef.current.multiple = false // un seul fichier
     fileInputRef.current?.click() // déclenche le sélecteur de fichiers du navigateur
-  }, [])
+  }, [refuseInNarrowColumn])
 
   // AJOUTÉ : la Galerie accepte PLUSIEURS fichiers d'un coup (sélection multiple)
   const pickGallery = useCallback(() => {
+    if (refuseInNarrowColumn()) return // AJOUTÉ (phase 3) : colonne de 2 unités -> refus
+    setNotice(null) // un nouveau choix efface l'ancien message
     pendingGallery.current = true
     if (fileInputRef.current) fileInputRef.current.multiple = true
     fileInputRef.current?.click()
-  }, [])
+  }, [refuseInNarrowColumn])
 
   // AJOUTÉ : appelé quand l'utilisateur a choisi un fichier
   const handleFileChosen = useCallback(
@@ -143,6 +165,18 @@ export const InsertDropdownMenu = forwardRef<
     if (!editor) return
     editor.chain().focus().setHorizontalRule().run()
   }, [editor])
+
+  // AJOUTÉ (phase 3) : insère une rangée à la disposition choisie et place le curseur dedans.
+  // La commande vient du nœud « row » (voir row-extension.ts) ; le message d'aide disparaît.
+  const insertRow = useCallback(
+    (spans: number[]) => {
+      if (!editor) return
+      editor.chain().focus().insertRow(spans).run() // une seule étape d'historique
+      setShowRowLayouts(false) // le sous-menu se referme une fois la rangée posée
+      setNotice(null) // aucun message résiduel
+    },
+    [editor]
+  )
 
   // INCHANGÉ : insère un tableau de 3 lignes x 3 colonnes, la première ligne étant l'en-tête
   const insertTable = useCallback(() => {
@@ -411,6 +445,25 @@ export const InsertDropdownMenu = forwardRef<
                 <span className="tiptap-button-text">Tableau</span>
               </Button>
             </DropdownMenuItem>
+            {/* AJOUTÉ (phase 3) : la Rangée. Un clic déplie les dispositions — le menu reste
+                ouvert (onSelect annulé) pour qu'on puisse choisir un schéma juste en dessous. */}
+            <DropdownMenuItem asChild onSelect={(event) => event.preventDefault()}>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-expanded={showRowLayouts}
+                data-active-state={showRowLayouts ? "on" : "off"}
+                onClick={() => setShowRowLayouts((value) => !value)}
+              >
+                <span className="tiptap-button-text">Rangée</span>
+              </Button>
+            </DropdownMenuItem>
+            {showRowLayouts && (
+              <div className="insert-row-layouts" role="group" aria-label="Disposition de la rangée">
+                {/* Les 7 dispositions, chacune avec son mini-schéma. */}
+                <RowLayoutList onPick={insertRow} />
+              </div>
+            )}
             <DropdownMenuItem asChild>
               <Button type="button" variant="ghost" onClick={toggleTerminal}>
                 <span className="tiptap-button-text">Bloc terminal</span>
@@ -459,6 +512,22 @@ export const InsertDropdownMenu = forwardRef<
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* AJOUTÉ (phase 3) : le message discret de refus (colonne de 2 unités). Il vit À CÔTÉ du
+          menu, donc il reste visible même après la fermeture du tiroir. Jamais de window.alert. */}
+      {notice && (
+        <div className="insert-notice" role="status">
+          <span className="insert-notice-text">{notice}</span>
+          <button
+            type="button"
+            className="insert-notice-close"
+            aria-label="Masquer le message"
+            onClick={() => setNotice(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* AJOUTÉ : le champ de fichier, invisible. Les 4 formats acceptés par le bucket sont proposés.
           `multiple` est posé/retiré juste avant l'ouverture (voir pickImage / pickGallery). */}

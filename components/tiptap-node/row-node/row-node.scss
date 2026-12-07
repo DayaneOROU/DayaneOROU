@@ -28,14 +28,14 @@
 //   unités 2 -> gauche : départ 1 | centre : départ 3 | droite : départ 5
 //   unités 3 -> gauche : départ 1 | centre : départ 3 | droite : départ 4
 //   unités 4 -> gauche : départ 1 | centre : départ 2 | droite : départ 3
-[data-row][data-align="center"] .row-columns > [data-span="2"]:only-child { grid-column: 3 / span 2; }
-[data-row][data-align="right"]  .row-columns > [data-span="2"]:only-child { grid-column: 5 / span 2; }
+[data-row][data-align="center"] [data-span="2"]:only-child { grid-column: 3 / span 2; }
+[data-row][data-align="right"]  [data-span="2"]:only-child { grid-column: 5 / span 2; }
 
-[data-row][data-align="center"] .row-columns > [data-span="3"]:only-child { grid-column: 3 / span 3; }
-[data-row][data-align="right"]  .row-columns > [data-span="3"]:only-child { grid-column: 4 / span 3; }
+[data-row][data-align="center"] [data-span="3"]:only-child { grid-column: 3 / span 3; }
+[data-row][data-align="right"]  [data-span="3"]:only-child { grid-column: 4 / span 3; }
 
-[data-row][data-align="center"] .row-columns > [data-span="4"]:only-child { grid-column: 2 / span 4; }
-[data-row][data-align="right"]  .row-columns > [data-span="4"]:only-child { grid-column: 3 / span 4; }
+[data-row][data-align="center"] [data-span="4"]:only-child { grid-column: 2 / span 4; }
+[data-row][data-align="right"]  [data-span="4"]:only-child { grid-column: 3 / span 4; }
 
 // Sous 1024 px (petites tablettes et téléphones), tout s'empile : la grille se réduit à une
 // colonne et chaque bloc reprend toute la largeur. Les décalages d'alignement sont annulés.
@@ -79,6 +79,51 @@
 // La rangée sélectionnée (clic sur son fond) est signalée d'un trait continu.
 .tiptap.ProseMirror [data-row].is-selected > .row-columns > [data-span] {
   outline-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+// ---------------------------------------------------------------- enveloppe de la NodeView
+
+// La vue React ajoute une enveloppe autour de la grille : elle seule doit être positionnée,
+// pour que le menu flottant se pose par rapport à la rangée (et non à la page).
+.row-wrap {
+  position: relative;
+}
+
+// Le menu d'alignement reprend l'allure des boutons de la barre d'outils.
+.row-menu-align {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.row-menu-align:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+// La disposition d'alignement active se voit, comme dans la barre d'outils.
+.row-menu-align[data-active-state="on"] {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.row-menu-align:disabled {
+  opacity: 0.35; // grisé : l'alignement n'a pas d'effet sur une rangée pleine largeur
+  cursor: default;
+}
+
+// La petite phrase d'explication sous les boutons grisés.
+.row-menu-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  opacity: 0.6;
 }
 
 // ---------------------------------------------------------------- menu flottant de la rangée
