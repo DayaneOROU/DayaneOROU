@@ -25,6 +25,8 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { RowView } from "@/components/tiptap-node/row-node/row-node";
 // Les bornes et les dispositions (fichier neutre, pour éviter un import circulaire).
 import { normalizeAlign, normalizeSpan } from "@/lib/row-layouts";
+// PHASE 8 : la logique des deux plugins de colonne (fichier pur, testable sans DOM).
+import { ensureTrailingParagraphs, nextColumnSelection } from "@/lib/row-plugins";
 
 // ---------------------------------------------------------------- lecture de la sélection
 
@@ -306,6 +308,34 @@ export const Row = Node.create<RowOptions>({
 
   addProseMirrorPlugins() {
     return [
+      // PHASE 8 — une colonne se termine toujours par un champ de texte éditable.
+      // La logique vit dans lib/row-plugins.ts (testable sans navigateur) ; ici, on la branche.
+      new Plugin({
+        appendTransaction: (transactions, _oldState, newState) => {
+          if (!transactions.some((tr) => tr.docChanged)) return null; // rien n'a bougé : rien à faire
+          return ensureTrailingParagraphs(newState);
+        },
+      }),
+
+      // PHASE 8 — flèches droite/bas en fin de colonne : on passe à la colonne suivante.
+      new Plugin({
+        props: {
+          handleKeyDown: (view, event) => {
+            // Seules ces deux touches sont concernées ; tout le reste suit le comportement natif.
+            if (event.key !== "ArrowRight" && event.key !== "ArrowDown") return false;
+
+            // nextColumnSelection renvoie null si le curseur n'est pas à la fin d'une colonne
+            // qui a une voisine : on laisse alors ProseMirror faire son travail habituel.
+            const suivante = nextColumnSelection(view.state);
+            if (!suivante) return false;
+
+            view.dispatch(view.state.tr.setSelection(suivante).scrollIntoView());
+            return true; // on a géré la touche
+          },
+        },
+      }),
+
+      // GARDE-FOU (phases 5 et 2) : pas d'imbrication, pas de Memoji dans une colonne.
       new Plugin({
         // GARDE-FOU, deux règles dans la même transaction :
         //   1. une rangée ne peut pas être posée DANS une colonne (pas d'imbrication) ;

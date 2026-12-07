@@ -17,6 +17,7 @@
 // ni menu, ni contour (voir styles/journal.css).
 import { useCallback, useEffect, useState } from "react";
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state"; // AJOUTÉ (phase 8) : poser le curseur en fin de colonne
 import { AlignLeftIcon } from "@/components/tiptap-icons/align-left-icon";
 import { AlignCenterIcon } from "@/components/tiptap-icons/align-center-icon";
 import { AlignRightIcon } from "@/components/tiptap-icons/align-right-icon";
@@ -133,6 +134,67 @@ export function RowView({ node, editor, getPos, updateAttributes, deleteNode, se
     [updateAttributes]
   );
 
+  // PHASE 8 — clic dans la zone vide d'une colonne : on pose le curseur à la FIN du contenu de
+  // CETTE colonne. Sans cela, ProseMirror résout le clic vers le bloc le plus proche, qui peut
+  // très bien être dans la colonne voisine : on avait alors l'impression de ne jamais pouvoir
+  // entrer dans la 2e colonne.
+  const handleColumnClick = useCallback(
+    (event: React.MouseEvent) => {
+      const target = event.target as HTMLElement;
+
+      // Un clic sur l'étiquette ou le menu n'est pas un clic dans une colonne.
+      if (target.closest(".row-chrome")) return;
+
+      // Un clic qui tombe déjà dans un champ de texte (paragraphe, titre, cellule…) est géré
+      // nativement par ProseMirror : on ne touche à rien, pour ne pas casser la sélection.
+      if (target.closest("p, h1, h2, h3, h4, h5, h6, li, td, th, pre, blockquote")) return;
+
+      const column = target.closest<HTMLElement>("[data-span]");
+      if (!column) return; // pas dans une colonne (contour, marge…)
+
+      if (rowPos === null) return;
+      const rowNode = editor.state.doc.nodeAt(rowPos);
+      if (!rowNode || rowNode.type.name !== "row") return;
+
+      // Le conteneur des colonnes est le parent direct de la colonne cliquée : l'ordre des
+      // enfants DOM est celui des nœuds ProseMirror, donc l'index DOM suffit.
+      const container = column.parentElement;
+      if (!container) return;
+      const index = Array.prototype.indexOf.call(container.children, column);
+      if (index < 0 || index >= rowNode.childCount) return;
+
+      // Début de la colonne cliquée : on additionne les tailles des colonnes précédentes.
+      let start = rowPos + 1; // +1 = on entre dans la rangée
+      for (let i = 0; i < index; i++) start += rowNode.child(i).nodeSize;
+
+      // Fin du CONTENU de la colonne (juste avant sa balise fermante).
+      const end = start + rowNode.child(index).nodeSize - 1;
+
+      // `bias -1` : on cherche la position de curseur la plus proche EN REMONTANT, donc la fin
+      // du dernier bloc de la colonne. Si la colonne ne finissait pas par un champ de texte, le
+      // appendTransaction du plugin vient de lui en ajouter un : la position existe donc toujours.
+      const $end = editor.state.doc.resolve(end);
+      const next = TextSelection.near($end, -1);
+      if (!next) return; // aucune position valide : on laisse le comportement natif
+
+      event.preventDefault(); // on remplace la résolution native par la nôtre
+      editor.view.dispatch(editor.state.tr.setSelection(next).scrollIntoView());
+    },
+    [editor, rowPos]
+  );
+
+  // PHASE 8 — le panneau du menu recouvrait les colonnes 1 et 2 : un clic dans cette zone
+  // frappait le panneau au lieu de la colonne, et le curseur ne bougeait jamais. On referme donc
+  // le panneau DÈS le mousedown dans une colonne : le clic qui suit atteint bien la colonne.
+  const handleColumnMouseDown = useCallback((event: React.MouseEvent) => {
+    const target = event.target as HTMLElement;
+    // Un mousedown DANS le panneau (boutons de disposition, alignement, poubelle) est légitime :
+    // on ne referme surtout pas le menu pendant qu'on s'en sert.
+    if (target.closest(".row-chrome")) return;
+    // Un mousedown dans une colonne : on referme, le clic poursuit son chemin vers la colonne.
+    if (target.closest("[data-span]")) setDismissed(true);
+  }, []);
+
   return (
     // data-row / data-align : exactement les attributs de la page publique, pour les mêmes
     // sélecteurs CSS. La classe row-wrap ne sert qu'à positionner l'étiquette et le menu.
@@ -140,6 +202,8 @@ export function RowView({ node, editor, getPos, updateAttributes, deleteNode, se
       data-row=""
       data-align={align}
       className={`row-wrap${selected ? " is-selected" : ""}`}
+      onClick={handleColumnClick}
+      onMouseDown={handleColumnMouseDown}
     >
       {/* contentEditable=false : ni l'étiquette ni le menu ne sont du contenu — ils ne seront
           jamais enregistrés et ne peuvent pas recevoir le curseur. */}

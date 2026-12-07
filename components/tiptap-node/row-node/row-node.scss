@@ -13,7 +13,11 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr)); // 6 unités égales ; minmax(0,…) évite le débordement
   gap: 24px; // gouttière identique en horizontal et en vertical
-  align-items: start; // les colonnes ne s'étirent pas : chacune garde sa hauteur réelle
+  // MODIFIÉ (phase 8) : align-items: stretch au lieu de start — la colonne occupe alors TOUTE
+  // la hauteur de sa piste, donc toute sa surface est cliquable (voir handleColumnClick dans
+  // row-node.tsx) et les contours en pointillés suivent la hauteur réelle de chaque colonne.
+  // Le rendu PUBLIC garde « start » (voir styles/journal.css) : rien ne change là-bas.
+  align-items: stretch;
   margin: 32px 0; // même respiration qu'un bloc de données
 }
 
