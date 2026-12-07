@@ -27,6 +27,10 @@ export type BlockGridRule = {
   label: string; // nom lisible, affiché dans le menu de l'éditeur
   allowed: BlockSpan[]; // largeurs proposées dans le menu
   default: BlockSpan; // largeur quand le bloc n'a pas d'attribut data-span
+  // AJOUTÉ : la place par défaut du bloc dans sa rangée. Le texte commence à gauche ; les petits
+  // blocs (note en marge, post-it) vont à droite, comme la marge du journal. C'est ce qui permet
+  // à un texte de 2 colonnes et une note de 1 colonne de se retrouver côte à côte.
+  defaultPos?: BlockPos;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -66,8 +70,10 @@ export const BLOCK_GRID: Record<string, BlockGridRule> = {
   heading: { label: "Titre", allowed: [2, 3], default: 3 },
 
   // --- 1 colonne seulement (petits blocs posés à côté du texte) ---
-  marginNote: { label: "Note en marge", allowed: [1], default: 1 },
-  postIt: { label: "Post-it", allowed: [1], default: 1 },
+  // defaultPos: "right" → ils se rangent dans la marge de droite, et le texte qui suit
+  // remonte à leur gauche (colonnes 1-4 de la même rangée).
+  marginNote: { label: "Note en marge", allowed: [1], default: 1, defaultPos: "right" },
+  postIt: { label: "Post-it", allowed: [1], default: 1, defaultPos: "right" },
 };
 
 // Le « Badge techno » (techBadge) est une MARQUE TipTap (comme le gras) : elle décore du texte
@@ -126,5 +132,7 @@ export function effectiveGrid(nodeName: string, attrs: Record<string, unknown>) 
   const storedPos = parsePos(attrs.pos);
   // Une largeur stockée mais interdite par la config retombe sur le défaut du type
   const span = storedSpan && rule.allowed.includes(storedSpan) ? storedSpan : rule.default;
-  return { rule, span, pos: storedPos ?? ("left" as BlockPos) };
+  // Même raisonnement pour la place : la valeur choisie, sinon celle du type (gauche par défaut)
+  const pos = storedPos ?? rule.defaultPos ?? ("left" as BlockPos);
+  return { rule, span, pos };
 }

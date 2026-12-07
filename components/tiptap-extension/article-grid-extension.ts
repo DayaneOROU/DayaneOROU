@@ -34,14 +34,16 @@ export const ArticleGrid = Extension.create({
             },
           },
 
-          // Position horizontale. null = jamais réglée, et « left » est le placement automatique
-          // (on ne l'écrit donc pas : inutile d'alourdir le HTML).
+          // Position horizontale. null = jamais réglée : le type reprend SA place par défaut
+          // (le texte à gauche, une note en marge à droite — voir lib/block-spans.ts).
+          // On écrit désormais aussi « left » : depuis que certaines places par défaut sont à
+          // droite, « left » est une information réelle et non plus une absence d'information.
           pos: {
             default: null,
             parseHTML: (element: HTMLElement) => parsePos(element.getAttribute("data-pos")),
             renderHTML: (attributes: Record<string, unknown>) => {
               const pos = parsePos(attributes.pos);
-              return pos && pos !== "left" ? { "data-pos": pos } : {};
+              return pos ? { "data-pos": pos } : {};
             },
           },
         },

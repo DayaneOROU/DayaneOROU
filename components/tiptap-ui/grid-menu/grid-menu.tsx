@@ -10,7 +10,7 @@
 // premier niveau du document : c'est ce nœud-là (un enfant direct de la racine) qui est réglé.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { BLOCK_GRID, effectiveGrid, gridRuleFor, type BlockPos, type BlockSpan } from "@/lib/block-spans";
+import { BLOCK_GRID, effectiveGrid, gridColumnStart, gridRuleFor, type BlockPos, type BlockSpan } from "@/lib/block-spans";
 import "@/components/tiptap-ui/grid-menu/grid-menu.scss";
 
 // Ce qu'on retient du bloc cliqué
@@ -19,7 +19,7 @@ type Target = {
   name: string; // nom du type de nœud
   span: BlockSpan; // largeur effective actuelle
   place: BlockPos; // position effective actuelle
-  rowShared: boolean; // un voisin partage-t-il déjà la rangée ?
+  blockedStarts: number[]; // colonnes de départ déjà occupées par un voisin de la même rangée
   rect: { left: number; top: number; right: number; bottom: number; width: number; height: number };
 };
 
@@ -60,10 +60,11 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
       if (!dom || typeof dom.getBoundingClientRect !== "function") return null;
       const box = dom.getBoundingClientRect();
 
-      // --- Un voisin partage-t-il déjà la rangée ? (comparaison des positions verticales) ---
-      // Si oui, on grise « centre » et « droite » : une colonne de départ explicite ferait
-      // chevaucher les deux blocs d'une même rangée.
-      let rowShared = false;
+      // --- Quelles places de la rangée sont déjà prises ? -------------------------------------
+      // On compare les positions verticales des blocs voisins : un chevauchement = même rangée.
+      // On note la colonne de DÉPART de chacun : c'est elle qui va être grisée dans le menu
+      // (les autres places restent choisissables, pour pouvoir échanger deux blocs de côté).
+      const blockedStarts: number[] = [];
       const previous = view.state.doc.childBefore(blockPos);
       const next = view.state.doc.childAfter(blockPos + node.nodeSize);
       const neighbourOffsets = [previous?.offset, next?.offset].filter(
@@ -73,11 +74,10 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
         const neighbourDom = view.nodeDOM(offset) as HTMLElement | null;
         if (!neighbourDom || typeof neighbourDom.getBoundingClientRect !== "function") continue;
         const other = neighbourDom.getBoundingClientRect();
-        // Chevauchement vertical = les deux blocs sont sur la même ligne de la grille
-        if (other.top < box.bottom - 2 && other.bottom > box.top + 2) {
-          rowShared = true;
-          break;
-        }
+        const sameRow = other.top < box.bottom - 2 && other.bottom > box.top + 2;
+        if (!sameRow) continue;
+        const start = Number.parseInt(getComputedStyle(neighbourDom).gridColumnStart, 10);
+        if (Number.isFinite(start)) blockedStarts.push(start);
       }
 
       return {
@@ -85,7 +85,7 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
         name: node.type.name,
         span: effective.span,
         place: effective.pos,
-        rowShared,
+        blockedStarts,
         rect: {
           left: box.left,
           top: box.top,
@@ -314,27 +314,33 @@ export function GridMenu({ editor }: { editor: Editor | null }) {
         <div className="grid-menu-group">
           <span className="grid-menu-label">Position</span>
           <div className="grid-menu-buttons">
-            {(["left", "center", "right"] as BlockPos[]).map((place) => (
-              <button
-                key={place}
-                type="button"
-                // Grisé si un voisin partage déjà la rangée. « Gauche » reste toujours possible.
-                disabled={place !== "left" && target.rowShared}
-                aria-pressed={target.place === place}
-                title={
-                  place !== "left" && target.rowShared
-                    ? "Un autre bloc occupe déjà cette rangée"
-                    : place === "left"
-                      ? "Placement automatique, au fil du texte"
-                      : place === "center"
-                        ? "Centré dans la grille"
-                        : "Collé au bord droit de la grille"
-                }
-                onClick={() => apply({ pos: place })}
-              >
-                {place === "left" ? "Gauche" : place === "center" ? "Centre" : "Droite"}
-              </button>
-            ))}
+            {(["left", "center", "right"] as BlockPos[]).map((place) => {
+              // Une place est grisée seulement si un voisin de la MÊME rangée l'occupe déjà
+              // (même colonne de départ). Les deux autres restent cliquables : on peut donc
+              // échanger deux blocs de côté sans supprimer quoi que ce soit.
+              const start = gridColumnStart(target.span, place);
+              const taken = start !== null && target.blockedStarts.includes(start);
+              return (
+                <button
+                  key={place}
+                  type="button"
+                  disabled={taken}
+                  aria-pressed={target.place === place}
+                  title={
+                    taken
+                      ? "Cette place est déjà occupée dans la rangée"
+                      : place === "left"
+                        ? "Colonne de gauche"
+                        : place === "center"
+                          ? "Centré dans la grille"
+                          : "Colonne de droite"
+                  }
+                  onClick={() => apply({ pos: place })}
+                >
+                  {place === "left" ? "Gauche" : place === "center" ? "Centre" : "Droite"}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
